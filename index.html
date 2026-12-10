@@ -42,6 +42,13 @@ main{padding:16px}
 .syncb i{width:8px;height:8px;border-radius:50%;background:var(--mute)}.syncb.ok i{background:var(--go)}.syncb.bad{color:var(--ink);font-weight:600;text-decoration:underline}.syncb.bad i{background:var(--ink)}
 #modal{z-index:30;align-items:center;padding:16px}#modal>div{border-radius:20px;padding:20px}.modal h2{font-size:20px}
 .menu a{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-size:22px;color:var(--mute)}.menu a:first-child{border-top:0}
+.mrow{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line)}.mrow:first-child{border-top:0}.mrow a{flex:1;border:0!important}
+.mrow.on b{color:var(--mute)!important}
+.go2{flex:none;min-height:44px;border:0;border-radius:999px;background:var(--go);color:var(--goink);font-weight:600;padding:0 16px}
+.done{flex:none;min-height:44px;border:0;background:none;color:var(--mute);font-weight:500;display:flex;align-items:center;gap:4px;padding:0 6px}
+details.acc{padding:0 16px}details.acc>summary{display:flex;align-items:center;gap:12px;min-height:60px;cursor:pointer;list-style:none}details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .18s}
+details.acc[open]>summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}details.acc[open]{padding-bottom:16px}
 .menu a b{display:block;font-size:16px;font-weight:600;color:var(--ink)}.menu a .tag{display:block}
 .back{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0 4px;font-weight:600;color:inherit;text-decoration:none}
 .big{font-size:clamp(34px,10vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.05}
@@ -212,7 +219,7 @@ S.ai=S.ai||{key:'',model:DEFMODEL};
 S.ai.model=cleanModel(S.ai.model);
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const save=()=>{S.savedAt=Date.now();saveLocal();if(AUTH.email)schedulePush()};
-const ui={tab:'oggi',day:wd(new Date()),adding:null,q:'',swap:null};
+const ui={open:{colazione:true},tab:'oggi',day:wd(new Date()),adding:null,q:'',swap:null};
 let undoFn=null,tTimer;
 function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo||null;$('tundo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,5000)}
 function act(msg,fn){const snap=JSON.stringify(S);fn();save();render();toast(msg,()=>{S=JSON.parse(snap);save();render();if(!$('sheet').hidden)closeSheet()})}
@@ -251,14 +258,12 @@ function vOggi(){
  const week=DAYS.map((n,i)=>{const d=addD(mon,i),past=dk(d)<k,now=i===wd(t),L=S.log[dk(d)],on=trainOn(d);if(on)planned++;let c;if(past||now){c=L&&L.train!=null?(L.train?'y':'n'):(on?'p':'n');if(L&&L.train)done++}else c=on?'p':'n';return`<div class="wd${now?' now':''}">${n.slice(0,3)}<b class="num">${d.getDate()}</b><div class="dot ${c}"></div></div>`}).join('');
  let h=`<section class="card"><div class="row"><div class="sp"><h2>Allenamento oggi</h2><div class="tag">${day.train?'Previsto dal piano':'Riposo nel piano'}</div></div><div class="seg" role="group" aria-label="Allenamento oggi"><button data-act="train" data-v="1" aria-pressed="${tr}">Sì</button><button data-act="train" data-v="0" aria-pressed="${!tr}">No</button></div></div><div class="week">${week}</div><p class="tag" style="margin:10px 0 0">${done} di ${planned} allenamenti questa settimana · pallino pieno fatto, tratteggiato previsto</p></section>`;
  h+=`<section class="card"><div class="row"><h2 class="sp">Acqua</h2><span class="num tag">${fmt(wt*.25,'L')} di 2 L</span></div><div class="glass">${Array.from({length:8},(_,i)=>`<button class="${i<wt?'f':''}" data-act="water" data-n="${i+1}" aria-label="${i+1} bicchieri"></button>`).join('')}</div></section>`;
- if(S.sample)h+='<p class="tag" style="margin:4px 4px 12px">Menù dal piano del tuo nutrizionista; la dispensa contiene quantità di esempio da correggere.</p>';
- h+=MEALS.map(([m,label])=>{
-  const items=effOn(t,m),meal=day.meals[m],eaten=!!ev[m],ov=!!(l.ov&&l.ov[m]);
+ h+=`<section class="card" style="padding-block:4px"><div class="menu">${MEALS.map(([m,label])=>{
+  const items=effOn(t,m),meal=day.meals[m],eaten=!!ev[m];
   if(m==='post'&&(!tr||!items.length))return'';
-  const free=!items.length;
-  const li=items.map((it,i)=>{const q=sq(it,f),have=S.stock[it.p]||0,u=unit(it.p),miss=!eaten&&!it.blocked&&have<q;return`<li><button class="it" data-act="swap" data-ctx="today" data-m="${m}" data-i="${i}" ${eaten?'disabled':''}><span class="sp"${it.blocked?' style="text-decoration:line-through;color:var(--mute)"':''}>${esc(pname(it.p))}${it.from?`<span class="tag" style="display:block">al posto di ${esc(pname(it.from))}, che non ti piace</span>`:''}${it.blocked?'<span class="tag" style="display:block;text-decoration:none;color:var(--ink);font-weight:600">Non ti piace: tocca per scegliere un\'alternativa</span>':''}</span>${miss?`<span class="miss num">ne hai ${fmt(have,u)}</span>`:''}<span class="num mute">${fmt(q,u)}</span>${eaten?'':swi}</button></li>`}).join('');
-  const links=eaten||free?'':`<div class="links">${tpl()[m]?`<button class="link" data-act="tpl" data-ctx="today" data-m="${m}">Cambia ${label.toLowerCase().split(' ')[0]}</button>`:''}<button class="link" data-act="recipe" data-m="${m}">Ricetta con l'IA</button>${ov?`<button class="link" data-act="unov" data-m="${m}">Torna al piano</button>`:''}</div>`;
-  return`<section class="card${eaten?' done':''}"><div class="row"><h2 class="sp">${label}</h2>${eaten?`<span class="tag row" style="gap:4px">${ck}Fatto</span>`:ov?'<span class="tag">Modificato per oggi</span>':''}</div>${free?'':`<ul class="items">${li}</ul>`}${meal.note?`<p class="note">${esc(meal.note)}</p>`:''}${links}${eaten?`<button class="link" data-act="uneat" data-m="${m}">Annulla${free?'':' e rimetti in dispensa'}</button>`:`<button class="cta" data-act="eat" data-m="${m}">${free?'Segna come fatto':'Segna come mangiato'}</button>`}</section>`}).join('');
+  const free=!items.length,miss=eaten?0:items.filter(it=>!it.blocked&&(S.stock[it.p]||0)<sq(it,f)).length;
+  const info=eaten?'Fatto':free?(meal.note||'Nessun alimento nel piano'):`${items.length} ${items.length===1?'alimento':'alimenti'}${miss?` · ${miss} da comprare`:''}`;
+  return`<div class="mrow${eaten?' on':''}"><a href="#piano" data-act="openMeal" data-m="${m}"><span class="sp"><b>${label}</b><span class="tag">${esc(info)}</span></span></a>${eaten?`<button class="done" data-act="uneat" data-m="${m}" aria-label="${label} fatto: tocca per annullare">${ck}Fatto</button>`:`<button class="go2" data-act="eat" data-m="${m}">Mangiato</button>`}</div>`}).join('')}</div></section>`;
  const lx=l.extra||[];
  h+=`<section class="card"><h2>Fuori piano</h2><p class="tag" style="margin:4px 0 0">Hai mangiato qualcosa che non era nel piano? Segnalo qui.</p>${lx.length?`<div style="margin-top:6px">${lx.map((x,i)=>`<div class="sl"><span class="sp">${esc(pname(x.p))}${x.st?'<span class="tag" style="display:block">tolto dalla dispensa</span>':''}</span><span class="num mute">${fmt(x.q,unit(x.p))}</span><button class="x" data-act="exDel" data-i="${i}" aria-label="Rimuovi ${esc(pname(x.p))}">×</button></div>`).join('')}</div>`:''}
  <form class="add" data-form="extra2"><input type="text" id="an" list="prods" placeholder="Es. pizza" required autocomplete="off"><input type="number" id="aq" inputmode="decimal" min="0" step="any" placeholder="Q.tà" required><select id="au" aria-label="Unità"><option>g</option><option>ml</option><option>pz</option></select><label class="row tag" style="grid-column:1/-1;gap:8px;min-height:44px;cursor:pointer"><input type="checkbox" id="ast" checked style="width:20px;height:20px;accent-color:var(--ink);margin:0">Togli dalla dispensa, se c'è</label><button class="cta">Aggiungi extra</button></form><datalist id="prods">${Object.values(S.products).map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist></section>`;
@@ -271,8 +276,8 @@ function vPiano(){
  const sec=MEALS.map(([m,label])=>{
   const off=m==='post'&&!p.train,M=p.meals[m];
   const rows=M.items.map((it,i)=>`<div class="ed"><button class="it" data-act="swap" data-ctx="plan" data-m="${m}" data-i="${i}"><span class="sp">${esc(pname(it.p))}${isNo(it.p)?`<span class="tag" style="display:block">Non ti piace · ${(e=>e.blocked?'nessuna equivalenza, sostituiscilo':'diventa '+pname(e.p)+' '+fmt(e.q,unit(e.p)))(eff(it))}</span>`:''}</span>${swi}</button><input type="number" inputmode="decimal" min="0" step="any" value="${it.q}" data-ch="qty" data-m="${m}" data-i="${i}" id="q-${d}-${m}-${i}" aria-label="Quantità ${esc(pname(it.p))}"><span class="mute" style="font-size:13px">${unit(it.p)}</span><button class="x" data-act="del" data-m="${m}" data-i="${i}" aria-label="Rimuovi ${esc(pname(it.p))}">×</button></div>`).join('');
-  const form=ui.adding===m?`<form class="add" data-form="add" data-m="${m}"><input type="text" id="an" list="prods" placeholder="Alimento" required autocomplete="off"><input type="number" id="aq" inputmode="decimal" min="0" step="any" placeholder="Q.tà" required><select id="au" aria-label="Unità"><option>g</option><option>ml</option><option>pz</option></select><button class="cta">Aggiungi</button></form>`:`<div class="links"><button class="link" data-act="adding" data-m="${m}">+ Aggiungi alimento</button>${tpl()[m]?`<button class="link" data-act="tpl" data-ctx="plan" data-m="${m}">Scegli dal piano</button>`:''}</div>`;
-  return`<section class="card"${off?' style="opacity:.55"':''}><div class="row"><h2 class="sp">${label}</h2>${off?'<span class="tag">Solo nei giorni di allenamento</span>':''}</div>${rows?`<div style="margin-top:8px">${rows}</div>`:''}<textarea class="noteed" rows="2" placeholder="Nota (es. pasto libero)" data-ch="note" data-m="${m}" id="n-${d}-${m}" aria-label="Nota ${label}">${esc(M.note)}</textarea>${form}</section>`}).join('');
+  const form=ui.adding===m?`<form class="add" data-form="add" data-m="${m}"><input type="text" id="an" list="prods" placeholder="Alimento" required autocomplete="off"><input type="number" id="aq" inputmode="decimal" min="0" step="any" placeholder="Q.tà" required><select id="au" aria-label="Unità"><option>g</option><option>ml</option><option>pz</option></select><button class="cta">Aggiungi</button></form>`:`<div class="links"><button class="link" data-act="adding" data-m="${m}">+ Aggiungi alimento</button>${M.items.length?`<button class="link" data-act="recipe" data-m="${m}">Ricetta con l'IA</button>`:''}${tpl()[m]?`<button class="link" data-act="tpl" data-ctx="plan" data-m="${m}">Scegli dal piano</button>`:''}</div>`;
+  return`<details class="card acc" data-m="${m}"${ui.open[m]?' open':''}${off?' style="opacity:.55"':''}><summary><h2 class="sp">${label}</h2><span class="tag">${off?'Solo giorni di allenamento':M.items.length?M.items.length+(M.items.length===1?' alimento':' alimenti'):esc(M.note)||'Vuoto'}</span></summary>${rows?`<div>${rows}</div>`:''}<textarea class="noteed" rows="2" placeholder="Nota (es. pasto libero)" data-ch="note" data-m="${m}" id="n-${d}-${m}" aria-label="Nota ${label}">${esc(M.note)}</textarea>${form}</details>`}).join('');
  return`<div class="chips">${chips}</div><section class="card"><div class="row"><div class="sp"><h2>${DAYS[d]}</h2><div class="tag">Giorno di allenamento</div></div><button class="sw" role="switch" aria-checked="${p.train}" aria-label="Giorno di allenamento" data-act="ptrain"></button></div><div class="row" style="margin-top:12px"><select id="cpy" aria-label="Copia da">${DAYS.map((n,i)=>i===d?'':`<option value="${i}">Copia il menù di ${n.toLowerCase()}</option>`).join('')}</select><button class="ghost" data-act="copyDay">Copia</button></div>${f!==1?`<p class="tag" style="margin:10px 0 0">Qui vedi le grammature del nutrizionista. In Oggi e nella Spesa sono adattate al tuo profilo (×${f.toLocaleString('it-IT')}).</p>`:''}</section>${sec}<datalist id="prods">${Object.values(S.products).map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist>`;
 }
 
@@ -408,7 +413,7 @@ async function aiSwap(){
  catch(e){o.innerHTML=`<p class="tag">${aiErr(e)}</p>`}
 }
 async function aiRecipe(m){
- const items=effOn(new Date(),m).filter(it=>!it.blocked),f=factor(),label=MEALS.find(x=>x[0]===m)[1];
+ const rd=ui.tab==='piano'?addD(new Date(),ui.day-wd(new Date())):new Date(),items=effOn(rd,m).filter(it=>!it.blocked),f=factor(),label=MEALS.find(x=>x[0]===m)[1];
  openSheet('Ricetta: '+label.toLowerCase(),`<p class="tag">${items.map(x=>esc(pname(x.p))+' '+fmt(sq(x,f),unit(x.p))).join(' · ')}</p><div id="aiOut" class="ai">${wait('Preparo una ricetta…')}</div>`);
  try{const d=await gemini(`${ctxText()}\nCrea una ricetta semplice, pronta in massimo 20 minuti, per ${label.toLowerCase()} usando esattamente questi ingredienti e quantità: ${items.map(x=>pname(x.p)+' '+fmt(sq(x,f),unit(x.p))).join(', ')}. Puoi aggiungere solo spezie, erbe aromatiche, limone, aceto e poco sale. Poi suggerisci 3 abbinamenti o varianti compatibili con le regole del piano. Rispondi solo con JSON: {"titolo":"","passi":[""],"abbinamenti":[""]}`);
   $('aiOut').innerHTML=`<p><b>${esc(d.titolo)}</b></p><ol>${(d.passi||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${(d.abbinamenti||[]).length?`<h3>Abbinamenti e varianti</h3><ul class="rules">${d.abbinamenti.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<p class="tag">Suggerimento dell'IA, non del nutrizionista.</p>`}
@@ -508,7 +513,7 @@ document.addEventListener('click',e=>{
  else if(a==='useTpl'){const s=ui.swap,t=tpl()[s.m][+b.dataset.i];closeSheet();act(t[0]+(s.ctx==='today'?' per oggi':' nel piano'),()=>{setItems(s.ctx,s.m,parse(t[1]))})}
  else if(a==='day'){ui.day=+b.dataset.d;ui.adding=null;render()}
  else if(a==='ptrain'){act('Piano aggiornato',()=>{S.plan[ui.day].train=!S.plan[ui.day].train})}
- else if(a==='adding'){ui.adding=m;render();const i=$('an');if(i)i.focus()}
+ else if(a==='adding'){ui.adding=m;ui.open[m]=true;render();const i=$('an');if(i)i.focus()}
  else if(a==='del'){act('Alimento rimosso',()=>{S.plan[ui.day].meals[m].items.splice(+b.dataset.i,1)})}
  else if(a==='copyDay'){const f=+$('cpy').value;act('Copiato da '+DAYS[f].toLowerCase(),()=>{S.plan[ui.day]=clone(S.plan[f])})}
  else if(a==='step'){const p=b.dataset.p,s=unit(p)==='pz'?1:50;S.stock[p]=Math.max(0,(S.stock[p]||0)+s*+b.dataset.s);save();render()}
@@ -526,6 +531,7 @@ document.addEventListener('click',e=>{
  else if(a==='planUp'){const f=$('planf');if(f)f.click()}
  else if(a==='npOk'){const np=ui.np;if(!np)return;closeSheet();act('Nuovo piano del nutrizionista in uso',()=>applyPlan(np))}
  else if(a==='planPrev'){act('Piano precedente ripristinato',()=>{const P=S.prev;S.prev=null;Object.assign(S,{plan:P.plan,rules:P.rules,gr:P.gr,tpl:P.tpl,base:P.base,src:P.src})})}
+ else if(a==='openMeal'){e.preventDefault();ui.day=wd(today);ui.open={[m]:true};location.hash='#piano'}
  else if(a==='per'){ui.per=+b.dataset.v;render()}
  else if(a==='exDel'){const i=+b.dataset.i;act('Extra rimosso',()=>{const l=lg(today),x=l.extra.splice(i,1)[0];if(x&&x.st)S.stock[x.p]=(S.stock[x.p]||0)+x.st})}
  else if(a==='noDel'){const p=b.dataset.p;act(pname(p)+' rimesso nella dieta',()=>{S.no=S.no.filter(x=>x!==p)})}
@@ -562,6 +568,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('tundo').addEventListener('click',()=>{const f=undoFn;$('toast').hidden=true;if(f)f()});
 window.addEventListener('hashchange',route);
+document.addEventListener('toggle',e=>{const t=e.target;if(t.matches&&t.matches('details.acc'))ui.open[t.dataset.m]=t.open},true);
 const CLIENT_ID='797623803036-mf6kqm7d5914tik7nuegrjc2r4nan5ed.apps.googleusercontent.com';
 const PREVIEW=location.protocol!=='https:'||/claude\.ai|claudeusercontent/.test(location.hostname);
 var AUTH={tok:'',exp:0,email:'',fid:null,state:'',timer:0,dirty:false};
