@@ -38,6 +38,10 @@ button{cursor:pointer}
 .top h1{margin:0;font-size:22px;line-height:1.1;letter-spacing:-.02em;font-weight:700}
 .top small{display:block;font-size:13px;color:var(--mute);font-weight:400;letter-spacing:0;margin-top:2px}
 main{padding:16px}
+.syncb{border:0;background:none;font-size:13px;color:var(--mute);min-height:44px;padding:0 4px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.syncb i{width:8px;height:8px;border-radius:50%;background:var(--mute)}.syncb.ok i{background:var(--go)}.syncb.bad{color:var(--ink);font-weight:600;text-decoration:underline}.syncb.bad i{background:var(--ink)}
+.gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px}.gate[hidden]{display:none}
+.gate>div{max-width:360px;width:100%;text-align:center}.gate h1{font-size:40px;letter-spacing:-.03em;margin:12px 0 4px}.gate svg{color:var(--ink)}
 .card{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;background:var(--bg)}
 .card.done{background:var(--soft)}
 .row{display:flex;align-items:center;gap:12px}
@@ -53,7 +57,7 @@ h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--mute)}
 .links{display:flex;flex-wrap:wrap;gap:0 14px;margin-top:4px}
 </style>
 <div class="app">
-<header class="top"><h1 id="ttl">Oggi<small id="sub"></small></h1></header>
+<header class="top row"><h1 id="ttl" class="sp">Oggi<small id="sub"></small></h1><button id="sync" class="syncb" data-act="reconnect" hidden></button></header>
 <style>
 .seg{display:inline-flex;border:1px solid var(--ink);border-radius:999px;padding:2px;flex:none}
 .seg button{border:0;background:none;min-height:40px;min-width:56px;padding:0 14px;border-radius:999px;font-weight:500}
@@ -154,6 +158,8 @@ textarea.noteed{min-height:0;font:16px/1.4 inherit;font-family:inherit;color:var
 <a href="#spesa" data-tab="spesa"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Spesa<em id="nb" hidden></em></a>
 <a href="#profilo" data-tab="profilo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profilo</a>
 </div></nav>
+<input type="file" id="planf" accept=".docx,.pdf,.json,application/pdf,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*" hidden>
+<div class="gate" id="gate" hidden><div><svg width="72" height="72" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="currentColor"/><circle cx="256" cy="256" r="150" fill="none" stroke="var(--bg)" stroke-width="28"/><path d="M196 262l42 42 82-88" fill="none" stroke="var(--go)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Nutri</h1><p class="tag" style="font-size:15px">Piano alimentare, dispensa e spesa. Accedi con il tuo account Google: i tuoi dati vengono salvati nel tuo Google Drive.</p><div id="gbody"></div></div></div>
 <div class="toast" id="toast" role="status" hidden><span id="tmsg"></span><button id="tundo">Annulla</button></div>
 <div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="shT">
 <div class="row"><h2 id="shT" class="sp"></h2><button class="x" data-act="close" aria-label="Chiudi">×</button></div>
@@ -164,26 +170,13 @@ textarea.noteed{min-height:0;font:16px/1.4 inherit;font-family:inherit;color:var
 const MEALS=[['colazione','Colazione'],['spuntino','Spuntino di metà mattina'],['pranzo','Pranzo'],['merenda','Merenda'],['cena','Cena'],['post','Post-allenamento']];
 const DAYS=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
 const KEY='nutri.v2',DEFMODEL='gemini-3.5-flash-lite';
-const OLIO="1 cucchiaio d'olio sulla verdura + 1 con un pizzico di curcuma da bere. Poco sale.";
 const LIFE={sedentario:['Sedentario','lavoro da scrivania',1.2],leggero:['Leggermente attivo','in piedi, cammino molto',1.375],moderato:['Moderatamente attivo','lavoro fisico leggero',1.55],attivo:['Molto attivo','lavoro fisico pesante',1.725]};
-const BASE={sex:'M',h:170,w:71,age:32,life:'sedentario',train:2};
-const RULES=['Verdure a ogni pasto, ma mai un pasto di sola verdura','Massimo un cucchiaio d\'olio a pasto, misurato, più quello con la curcuma','Poco sale, senza toglierlo','2 litri d\'acqua al giorno','70 g di pane equivalgono a 200 g di patate o 200 g di polenta','30 g di pane si possono sostituire con una tazza di latte','Quando bevi il latte a colazione il pane scende a 50 g','Merenda: un frutto e 8 mandorle'];
+const RULES=[];
 const P=[['pane','Pane','g'],['albume','Albume','ml'],['uova','Uova','pz'],['verdura','Verdura di stagione','g'],['gallette','Gallette di riso o mais','pz'],['wasa','Fette Wasa','pz'],['patate','Patate','g'],['polenta','Polenta','g'],['pasta','Pasta','g'],['riso_basmati','Riso basmati','g'],['riso_venere','Riso venere','g'],['riso_rosso','Riso rosso','g'],['cuscus','Cuscus','g'],['saraceno','Grano saraceno','g'],['gnocchi','Gnocchi','g'],['pollo','Petto di pollo','g'],['tacchino','Tacchino','g'],['pesce','Pesce fresco','g'],['tonno','Tonno al naturale','g'],['sgombro','Sgombro al naturale','g'],['salmone_aff','Salmone affumicato','g'],['carne_rossa','Carne rossa o bianca magra','g'],['legumi','Legumi cotti','g'],['ragu','Ragù di carne','g'],['feta','Feta greca','g'],['ricotta_light','Ricotta light','g'],['fiocchi','Fiocchi di latte','g'],['phila_protein','Philadelphia protein','g'],['phila_light','Philadelphia light','g'],['fesa_pollo','Fesa di pollo affettata','g'],['fesa_tacchino','Fesa di tacchino affettata','g'],['bresaola','Bresaola','g'],['yogurt_greco','Yogurt greco','g'],['kefir','Kefir','g'],['yogurt','Yogurt bianco','g'],['latte','Latte','ml'],['mandorle','Mandorle','g'],['anacardi','Anacardi','g'],['arachidi','Arachidi','g'],['noci','Noci','g'],['nocciole','Nocciole','g'],['crema_nocciole','Crema 100% nocciole','g'],['marmellata','Marmellata senza zuccheri aggiunti','g'],['avocado','Avocado','pz'],['frutta','Frutta di stagione','pz'],['cioccolato','Cioccolato fondente 70-80%','g'],['olio','Olio EVO','ml']];
-const GR={
- carb:{t:'Pane e carboidrati della cena',o:[['pane',70],['patate',200],['polenta',200],['wasa',4,'massimo 2 volte a settimana'],['gallette',4,'massimo 1 volta a settimana']]},
- cereali:{t:'Cereali del pranzo',o:[['pasta',80],['riso_basmati',80],['riso_venere',80],['riso_rosso',80],['cuscus',80],['saraceno',80],['gnocchi',190,'1 volta a settimana']]},
- secondi:{t:'Tabella dei secondi',o:[['pollo',190,'2-3 volte a settimana'],['tacchino',190,'2-3 volte a settimana'],['pesce',200,'2-3 volte a settimana'],['legumi',150,'2-3 volte a settimana'],['uova',2,'1-2 volte a settimana'],['carne_rossa',150,'1-2 volte a settimana'],['tonno',180,'1 volta a settimana'],['sgombro',180,'1 volta a settimana'],['salmone_aff',75,'al posto di tonno o sgombro']]},
- condimento:{t:'Condimenti del pranzo',o:[['tonno',100],['sgombro',100],['ragu',45,'2-3 cucchiai'],['feta',40],['ricotta_light',100],['fiocchi',100],['phila_protein',75],['legumi',110],['pollo',100]]},
- latticini:{t:'Base della colazione',o:[['yogurt_greco',150],['kefir',150],['yogurt',150],['latte',250,'una tazza; il pane scende a 50 g']]},
- secca:{t:'Frutta secca',o:[['mandorle',10,'circa 8'],['anacardi',15,'circa 10'],['arachidi',15,'circa 10'],['nocciole',15,'circa 10'],['noci',15,'2-3 noci']]},
- affettato:{t:'Affettati della colazione',o:[['fesa_pollo',60],['fesa_tacchino',60],['bresaola',60],['salmone_aff',60]]},
- spalm:{t:'Spalmabili',o:[['phila_light',10,'2 cucchiaini'],['ricotta_light',10,'2 cucchiaini']]}};
-const TPL={
- colazione:[['Pane e affettato','pane 70 fesa_pollo 60 phila_light 10','massimo 1 volta a settimana'],['Pane e salmone','pane 70 salmone_aff 60 phila_light 10','massimo 1 volta a settimana'],['Pane, crema di nocciole e marmellata','pane 70 crema_nocciole 20 marmellata 15',''],['Pane, uovo e avocado','pane 70 uova 1 albume 175 avocado 0.5',''],['Yogurt, frutta secca e frutto','yogurt_greco 150 anacardi 15 frutta 1',''],['Pane e albume','pane 70 albume 200','dal menù di lunedì'],['Yogurt greco e mandorle','yogurt_greco 150 mandorle 10','dal menù'],['Pane e marmellata','pane 70 marmellata 15','dal menù di mercoledì']],
- spuntino:[['Frutto e cioccolato fondente','frutta 1 cioccolato 10',''],['Frutto e anacardi','frutta 1 anacardi 15',''],['Frutto e noci','frutta 1 noci 15',''],['Frutto e mandorle','frutta 1 mandorle 10','']]};
-TPL.merenda=TPL.spuntino;
+const GR={};
+const TPL={};
 const cleanModel=m=>{m=String(m||'').trim().toLowerCase().replace(/^models\//,'').replace(/\s+/g,'-');return /^[a-z0-9][a-z0-9.\-]*$/.test(m)?m:DEFMODEL};
-const rules=()=>S.rules||RULES,gr=()=>S.gr||GR,tpl=()=>S.tpl||TPL,base=()=>S.base||BASE;
+const rules=()=>S.rules||RULES,gr=()=>S.gr||GR,tpl=()=>S.tpl||TPL,base=()=>S.base||null;
 const parse=s=>{const a=s.split(' ').filter(Boolean),r=[];for(let i=0;i<a.length;i+=2)r.push({p:a[i],q:+a[i+1]});return r};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -195,26 +188,17 @@ const fmt=(q,u)=>(Math.round(q*10)/10).toLocaleString('it-IT')+' '+u;
 const clone=o=>JSON.parse(JSON.stringify(o));
 
 function seed(){
- const L="pranzo";
- const W=[
-  [0,'pane 70 albume 200','frutta 1 cioccolato 10','pane 70 uova 2 verdura 200 olio 20','frutta 1 mandorle 10','gallette 4 pollo 200 verdura 200 olio 20'],
-  [1,'yogurt_greco 150 mandorle 10','frutta 1 anacardi 15','pasta 80 tonno 100 verdura 200 olio 20','frutta 1 mandorle 10','patate 200 tacchino 200 verdura 200 olio 20'],
-  [0,'pane 70 marmellata 15','frutta 1 cioccolato 10','gallette 4 legumi 150 verdura 200 olio 20','frutta 1 mandorle 10','pane 70 pesce 200 verdura 200 olio 20'],
-  [1,'yogurt_greco 150 mandorle 10','frutta 1 noci 15','riso_basmati 80 ricotta_light 100 verdura 200 olio 20','frutta 1 mandorle 10','pane 70 uova 2 verdura 200 olio 20'],
-  [0,'yogurt_greco 150 mandorle 10','frutta 1 cioccolato 10','pane 70 legumi 150 verdura 200 olio 20','frutta 1 mandorle 10','riso_basmati 80 pollo 100 verdura 200 olio 20'],
-  [0,'pane 70 fesa_pollo 60 phila_light 10','frutta 1 anacardi 15','pasta 80 feta 40 verdura 200 olio 20','frutta 1 mandorle 10',''],
-  [0,'pane 70 salmone_aff 60 phila_light 10','frutta 1 cioccolato 10','pasta 80 ragu 45 verdura 200 olio 20','frutta 1 mandorle 10','polenta 200 pesce 200 verdura 200 olio 20']];
  const products={};P.forEach(([id,name,unit])=>products[id]={name,unit});
- const plan=W.map((r,d)=>{const meals={};MEALS.forEach(([m],i)=>{meals[m]={items:parse(r[i+1]||''),note:''}});meals.pranzo.note=OLIO;meals.cena.note=OLIO;if(d===5){meals.colazione.note='Massimo 1 volta a settimana';meals.cena.note='Pasto libero'}if(d===6)meals.colazione.note='Massimo 1 volta a settimana';return{train:!!r[0],meals}});
- const stock={pane:500,uova:6,pasta:1000,riso_basmati:1000,olio:750,frutta:4,yogurt_greco:450,mandorle:200,gallette:12,marmellata:300,verdura:400,cioccolato:100,albume:500};
- return{v:2,sample:true,products,plan,stock,log:{},extra:[],cart:{},h:7,prof:{...BASE,adapt:true},ai:{key:'',model:DEFMODEL},src:{name:'Piano_nutrizionale_aggiornato.docx',date:'2026-12-10'}};
+ const plan=DAYS.map(()=>{const meals={};MEALS.forEach(([m])=>meals[m]={items:[],note:''});return{train:false,meals}});
+ return{v:2,products,plan,stock:{},log:{},extra:[],cart:{},h:7,prof:{sex:'M',h:170,w:70,age:30,life:'sedentario',train:2,adapt:true},ai:{key:'',model:DEFMODEL},no:[]};
 }
 let S;
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
 if(!S||S.v!==2)S=seed();
 S.ai=S.ai||{key:'',model:DEFMODEL};
 S.ai.model=cleanModel(S.ai.model);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{S.savedAt=Date.now();saveLocal();if(AUTH.email)schedulePush()};
 const ui={tab:'oggi',day:wd(new Date()),adding:null,q:'',swap:null};
 let undoFn=null,tTimer;
 function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo||null;$('tundo').hidden=!undo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').hidden=true,5000)}
@@ -229,7 +213,7 @@ const refW=p=>{const h2=(p.h/100)**2;return Math.min(Math.max(p.w,18.5*h2),25*h2
 const bmiCat=b=>b<18.5?'Sottopeso':b<25?'Normopeso':b<30?'Sovrappeso':'Obesità';
 const ptrain=()=>S.prof.train!=null?S.prof.train:trainDays();
 function tdee(p,tr){const bmr=10*refW(p)+6.25*p.h-5*p.age+(p.sex==='M'?5:-161);return bmr*(LIFE[p.life][2]+.035*tr)}
-function factor(){const p=S.prof;if(!p.adapt||!(p.w>0&&p.h>0&&p.age>0))return 1;const f=tdee(p,ptrain())/tdee(base(),base().train);return Math.min(1.2,Math.max(.8,Math.round(f*100)/100))}
+function factor(){const p=S.prof;if(!S.base||!p.adapt||!(p.w>0&&p.h>0&&p.age>0))return 1;const f=tdee(p,ptrain())/tdee(base(),base().train);return Math.min(1.2,Math.max(.8,Math.round(f*100)/100))}
 function sq(it,f){const u=unit(it.p);if(u==='pz'||it.p==='olio')return it.q;return Math.round(it.q*f/5)*5||it.q}
 function itemsOn(d,m){const l=S.log[dk(d)];return(l&&l.ov&&l.ov[m])||S.plan[wd(d)].meals[m].items}
 const isNo=p=>(S.no||[]).includes(p);
@@ -246,7 +230,9 @@ function findOrAdd(name,u){name=String(name).trim();const k=Object.keys(S.produc
 const ck='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const swi='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>';
 
+const planEmpty=()=>!S.plan.some(d=>MEALS.some(([m])=>d.meals[m].items.length||d.meals[m].note));
 function vOggi(){
+ if(planEmpty())return`<section class="card" style="text-align:center;padding:32px 20px"><h2>Carica il piano del nutrizionista</h2><p class="tag" style="font-size:15px;margin:8px 0 0">Word, PDF o foto: l'app lo trasforma nel menù della settimana, con dispensa e spesa collegate.</p><button class="cta" data-act="planUp">Carica il piano</button><p class="tag" style="margin:12px 0 0">Per Word, PDF e foto serve la chiave dell'assistente IA, che inserisci nel Profilo.</p></section>`;
  const t=new Date(),k=dk(t),day=S.plan[wd(t)],tr=trainOn(t),l=S.log[k]||{},ev=l.eaten||{},f=factor(),wt=l.water||0;
  const mon=addD(t,-wd(t));let done=0,planned=0;
  const week=DAYS.map((n,i)=>{const d=addD(mon,i),past=dk(d)<k,now=i===wd(t),L=S.log[dk(d)],on=trainOn(d);if(on)planned++;let c;if(past||now){c=L&&L.train!=null?(L.train?'y':'n'):(on?'p':'n');if(L&&L.train)done++}else c=on?'p':'n';return`<div class="wd${now?' now':''}">${n.slice(0,3)}<b class="num">${d.getDate()}</b><div class="dot ${c}"></div></div>`}).join('');
@@ -298,9 +284,10 @@ function vSpesa(){
 }
 
 function vProfilo(){
- const p=S.prof,f=factor(),k=Math.round(tdee(p,ptrain())/10)*10,kb=Math.round(tdee(base(),base().train)/10)*10,tr=ptrain(),td=trainDays(),B=bmi(p),rw=Math.round(refW(p)*10)/10,out=Math.abs(rw-p.w)>.05,bp=Math.min(100,Math.max(0,(B-15)/(35-15)*100));
+ const p=S.prof,f=factor(),k=Math.round(tdee(p,ptrain())/10)*10,kb=S.base?Math.round(tdee(base(),base().train)/10)*10:0,tr=ptrain(),td=trainDays(),B=bmi(p),rw=Math.round(refW(p)*10)/10,out=Math.abs(rw-p.w)>.05,bp=Math.min(100,Math.max(0,(B-15)/(35-15)*100));
  const num=(id,lab,v,u,min,max)=>`<div><label for="${id}">${lab}</label><div class="unitin"><input type="number" inputmode="decimal" id="${id}" data-ch="prof" data-k="${id.slice(2)}" value="${v}" min="${min}" max="${max}"><span>${u}</span></div></div>`;
- return`<section class="card"><h2>I tuoi dati</h2><div class="fg">
+ return`<section class="card"><div class="row"><div class="sp"><h2>Account</h2><div class="tag">${PREVIEW?'Anteprima su Claude: accesso con Google e salvataggio su Drive sono attivi nella versione su GitHub.':esc(AUTH.email)+' · '+({ok:'dati salvati su Google Drive',saving:'salvataggio in corso…',auth:'sessione scaduta, tocca Riconnetti',offline:'non salvato: sei offline o Drive non risponde'}[AUTH.state]||'')}</div></div>${PREVIEW?'':`${AUTH.state==='auth'||AUTH.state==='offline'?'<button class="ghost" data-act="reconnect" style="flex:none">Riconnetti</button>':''}<button class="ghost" data-act="logout" style="flex:none">Esci</button>`}</div></section>
+ <section class="card"><h2>I tuoi dati</h2><div class="fg">
  <div class="full"><label>Sesso</label><div class="seg" role="group" aria-label="Sesso"><button data-act="sex" data-v="M" aria-pressed="${p.sex==='M'}">Uomo</button><button data-act="sex" data-v="F" aria-pressed="${p.sex==='F'}">Donna</button></div></div>
  ${num('p-age','Età',p.age,'anni',14,99)}${num('p-h','Altezza',p.h,'cm',120,230)}${num('p-w','Peso',p.w,'kg',35,250)}
  ${num('p-train','Allenamenti a settimana',tr,'',0,14)}
@@ -313,16 +300,16 @@ function vProfilo(){
  <form class="row" data-form="no" style="margin-top:12px"><input type="text" id="non" list="prods3" placeholder="Es. feta, salmone…" autocomplete="off" required aria-label="Alimento da escludere"><button class="cta" style="margin:0;width:auto;flex:none">Escludi</button></form><datalist id="prods3">${Object.entries(S.products).filter(([k])=>!isNo(k)).map(([,v])=>`<option value="${esc(v.name)}">`).join('')}</datalist>
  <div style="margin-top:8px">${(S.no||[]).length?S.no.map(p=>{const n=S.plan.reduce((a,d)=>a+Object.values(d.meals).reduce((b,M)=>b+M.items.filter(x=>x.p===p).length,0),0);return`<div class="sl"><span class="sp"><b style="font-weight:500">${esc(pname(p))}</b><span class="tag" style="display:block">${n?'Presente '+n+(n===1?' volta':' volte')+' nel piano settimanale':'Non presente nel piano'}</span></span><button class="x" data-act="noDel" data-p="${p}" aria-label="Rimetti ${esc(pname(p))} nella dieta">×</button></div>`}).join(''):'<p class="tag" style="margin:4px 0 0">Nessun alimento escluso.</p>'}</div></section>
  <section class="card"><h2>Fabbisogno stimato</h2><div class="kcal num">${k.toLocaleString('it-IT')} <small>kcal al giorno</small></div>
- ${out?`<p class="note" style="margin:0 0 8px;color:var(--ink)">Calcolato su ${rw.toLocaleString('it-IT')} kg, il peso con BMI ${B<18.5?'18,5':'25'}, e non sui tuoi ${p.w.toLocaleString('it-IT')} kg: così le porzioni non seguono ${B<18.5?'il sottopeso':'l\'eccesso di peso'}. Per ${B<18.5?'aumentare':'ridurre'} il peso in modo sicuro serve un piano dedicato del nutrizionista.</p>`:''}<p class="tag" style="margin:0">Il piano del nutrizionista è stato fatto per circa ${kb.toLocaleString('it-IT')} kcal: ${(b=>`${b.sex==='M'?'uomo':'donna'}, ${b.h} cm, ${b.w} kg, ${b.age} anni, ${LIFE[b.life][0].toLowerCase()}, ${b.train} allenamenti`)(base())}.</p>
+ ${out?`<p class="note" style="margin:0 0 8px;color:var(--ink)">Calcolato su ${rw.toLocaleString('it-IT')} kg, il peso con BMI ${B<18.5?'18,5':'25'}, e non sui tuoi ${p.w.toLocaleString('it-IT')} kg: così le porzioni non seguono ${B<18.5?'il sottopeso':'l\'eccesso di peso'}. Per ${B<18.5?'aumentare':'ridurre'} il peso in modo sicuro serve un piano dedicato del nutrizionista.</p>`:''}${S.base?'':'<p class="tag" style="margin:0">Quando carichi il piano del nutrizionista, le porzioni si adattano partendo dal profilo per cui è stato scritto.</p>'}${!S.base?'':`<p class="tag" style="margin:0">Il piano del nutrizionista è stato fatto per circa ${kb.toLocaleString('it-IT')} kcal: ${(b=>`${b.sex==='M'?'uomo':'donna'}, ${b.h} cm, ${b.w} kg, ${b.age} anni, ${LIFE[b.life][0].toLowerCase()}, ${b.train} allenamenti`)(base())}.</p>`}
  <div class="row" style="margin-top:14px"><div class="sp"><b>Adatta le porzioni al profilo</b><div class="tag">${p.adapt?(f===1?'Porzioni uguali al piano':'Porzioni ×'+f.toLocaleString('it-IT')+' (pane, pasta, secondi…); olio e pezzi restano uguali'):'Usi sempre le grammature del piano'}</div></div><button class="sw" role="switch" aria-checked="${p.adapt}" aria-label="Adatta le porzioni" data-act="adapt"></button></div>
  <p class="note">Stima con la formula Mifflin-St Jeor sul peso di riferimento (BMI tra 18,5 e 25), limitata a ±20% rispetto al piano. Il piano del tuo nutrizionista resta il riferimento: se peso o abitudini cambiano molto, chiedi a lui di aggiornarlo.</p></section>
- <section class="card"><h2>Regole del nutrizionista</h2><ul class="rules">${rules().map(r=>`<li>${esc(r)}</li>`).join('')}</ul></section>
+ <section class="card"><h2>Regole del nutrizionista</h2>${rules().length?`<ul class="rules">${rules().map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:'<p class="tag" style="margin:4px 0 0">Compariranno qui dopo aver caricato il piano del nutrizionista.</p>'}</section>
  <section class="card"><h2>Assistente IA</h2><p class="tag" style="margin:4px 0 0">Google Gemini suggerisce alternative agli alimenti e ricette con gli ingredienti del pasto. Crea la chiave su aistudio.google.com/apikey.</p>
  <div class="fg"><div class="full"><label for="ak">Chiave API di Google AI</label><input type="password" id="ak" data-ch="ai" data-k="key" value="${esc(S.ai.key)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Incolla la chiave"></div><div class="full"><label for="am">Modello</label><input type="text" id="am" data-ch="ai" data-k="model" value="${esc(S.ai.model)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><p class="tag" style="margin:6px 0 0">Lascia <span class="num">${DEFMODEL}</span> se non sai quale usare. <button class="link" data-act="defmodel" style="min-height:0">Ripristina</button></p></div></div>
  <button class="ghost" data-act="aitest" style="width:100%;margin-top:12px">Prova la connessione</button><p class="tag" id="aist" style="margin:8px 0 0">${S.ai.key?'Chiave salvata solo su questo dispositivo e esclusa dal backup.':'Nessuna chiave inserita.'}</p></section>
  <section class="card"><h2>Piano del nutrizionista</h2><p class="tag" style="margin:4px 0 0">${S.src?`In uso: ${esc(S.src.name)}, caricato il ${new Date(S.src.date+'T12:00').toLocaleDateString('it-IT')}`:'In uso: piano iniziale'}</p>
- <button class="cta" data-act="planUp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Carica nuovo piano del nutrizionista</button><input type="file" id="planf" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*" hidden>
- <p class="tag" style="margin:8px 0 0">Word (.docx), PDF o foto del piano. Lo legge l'IA e ti mostra l'anteprima prima di sostituire il menù. Dispensa, registro, profilo e alimenti esclusi restano.</p>${S.prev?'<button class="link" data-act="planPrev">Torna al piano precedente</button>':''}</section>`;
+ <button class="cta" data-act="planUp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Carica nuovo piano del nutrizionista</button>
+ <p class="tag" style="margin:8px 0 0">Word (.docx), PDF, foto del piano o file .json di Nutri. Lo legge l'IA e ti mostra l'anteprima prima di sostituire il menù. Dispensa, registro, profilo e alimenti esclusi restano.</p>${S.prev?'<button class="link" data-act="planPrev">Torna al piano precedente</button>':''}</section>`;
 }
 
 function render(){
@@ -408,6 +395,7 @@ async function planImport(file){
  openSheet('Nuovo piano del nutrizionista',`<p class="tag" style="margin:4px 0 0">${esc(file.name)}</p><div id="aiOut">${wait('Leggo il documento…')}</div>`);
  try{
   let text='',parts=[],mime='image/jpeg';
+  if(/\.json$/i.test(file.name)){const d=JSON.parse(await file.text());if(!d.nutri_piano||!Array.isArray(d.days))throw new Error('Questo file .json non è un piano di Nutri.');showPlan({...d,src:d.nome||file.name,tot:d.days.reduce((a,x)=>a+MK.reduce((b,m)=>b+((x[m]&&x[m].items)||[]).length,0),0),eq:d.eq||[],rules:d.rules||[],col:d.col||[],sp:d.sp||[],prof:d.prof||{}});return}
   if(/\.docx$/i.test(file.name))text=await docxText(await file.arrayBuffer());
   else if(/\.doc$/i.test(file.name))throw new Error('Il formato .doc non è supportato: salvalo come .docx o PDF da Word.');
   else if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){parts=[await b64(file)];mime='application/pdf'}
@@ -428,17 +416,19 @@ async function planImport(file){
 - profilo: altezza (cm), peso (kg), età, sesso se scritti nel documento, altrimenti null.
 Rispondi solo con JSON:
 {"giorni":[{"giorno":"Lunedì","pasti":{"colazione":{"alimenti":[{"nome":"","quantita":0,"unita":"g"}],"nota":""},"spuntino":{"alimenti":[],"nota":""},"pranzo":{"alimenti":[],"nota":""},"merenda":{"alimenti":[],"nota":""},"cena":{"alimenti":[],"nota":""}}}],"regole":[""],"equivalenze":[{"titolo":"","opzioni":[{"nome":"","quantita":0,"unita":"g","nota":""}]}],"colazioni":[{"titolo":"","alimenti":[],"nota":""}],"spuntini":[{"titolo":"","alimenti":[],"nota":""}],"profilo":{"altezza":null,"peso":null,"eta":null,"sesso":null}}`+(text?'\n\nTESTO DEL PIANO:\n'+text:''),parts,mime);
-  const np=buildPlan(d);np.src=file.name;ui.np=np;
-  const L=MEALS.filter(([m])=>m!=='post');
+  const np=buildPlan(d);np.src=file.name;showPlan(np);
+ }catch(e){$('aiOut').innerHTML=`<p class="tag">${e.message&&!/^Errore|nokey/.test(e.message)&&!(e instanceof TypeError)?esc(e.message):aiErr(e)}</p>`}
+}
+function showPlan(np){
+  ui.np=np;const L=MEALS.filter(([m])=>m!=='post');
   $('aiOut').innerHTML=`<p style="margin:12px 0 4px"><b>${np.tot} alimenti</b> in 7 giorni · ${np.eq.length} gruppi di equivalenze · ${np.rules.length} regole${np.col.length?' · '+np.col.length+' colazioni alternative':''}</p><p class="tag" style="margin:0 0 8px">Controlla il menù: se qualcosa non torna, potrai correggerlo nella scheda Piano.</p>`+
    np.days.map((d,i)=>`<details class="sl" style="display:block"${i===0?' open':''}><summary style="font-weight:600">${DAYS[i]}</summary>${L.map(([m,lab])=>{const x=d[m];return`<p style="margin:4px 0;font-size:15px"><span class="tag">${lab}:</span> ${x.items.map(it=>esc(it.n)+' '+fmt(it.q,it.u)).join(', ')||'—'}${x.note?` <span class="tag">(${esc(x.note)})</span>`:''}</p>`}).join('')}</details>`).join('')+
    `<button class="cta" data-act="npOk">Usa questo piano</button><button class="ghost" data-act="close" style="width:100%;margin-top:10px">Annulla</button>`;
- }catch(e){$('aiOut').innerHTML=`<p class="tag">${e.message&&!/^Errore|nokey/.test(e.message)&&!(e instanceof TypeError)?esc(e.message):aiErr(e)}</p>`}
 }
 function applyPlan(np){
  S.prev={plan:S.plan,rules:S.rules||null,gr:S.gr||null,tpl:S.tpl||null,base:S.base||null,src:S.src||null};
  const id=x=>findOrAdd(x.n,x.u);
- S.plan=np.days.map((d,i)=>{const meals={};MK.forEach(m=>meals[m]={items:d[m].items.map(x=>({p:id(x),q:x.q})),note:d[m].note});meals.post=clone(S.plan[i].meals.post||{items:[],note:''});return{train:S.plan[i].train,meals}});
+ S.plan=np.days.map((d,i)=>{const meals={};MK.forEach(m=>meals[m]={items:((d[m]&&d[m].items)||[]).map(x=>({p:id(x),q:x.q})),note:(d[m]&&d[m].note)||''});meals.post=clone(S.plan[i].meals.post||{items:[],note:''});return{train:Array.isArray(np.train)&&planEmpty()?!!np.train[i]:S.plan[i].train,meals}});
  S.rules=np.rules.length?np.rules:null;
  S.gr=np.eq.length?Object.fromEntries(np.eq.map((g,k)=>['g'+k,{t:g.t,o:g.o.map(x=>[id(x),x.q,x.note])}])):null;
  const T=a=>a.map(t=>[t.t,t.items.map(x=>id(x)+' '+x.q).join(' '),t.note]);
@@ -517,7 +507,53 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 $('tundo').addEventListener('click',()=>{const f=undoFn;$('toast').hidden=true;if(f)f()});
 window.addEventListener('hashchange',route);
-route();
+const CLIENT_ID='797623803036-mf6kqm7d5914tik7nuegrjc2r4nan5ed.apps.googleusercontent.com';
+const PREVIEW=location.protocol!=='https:'||/claude\.ai|claudeusercontent/.test(location.hostname);
+var AUTH={tok:'',exp:0,email:'',fid:null,state:'',timer:0,dirty:false};
+const DRV='https://www.googleapis.com/drive/v3/files',UPL='https://www.googleapis.com/upload/drive/v3/files';
+const lastEmail=()=>{try{return localStorage.getItem('nutri.email')||''}catch(e){return''}};
+function setSync(st){AUTH.state=st;const b=$('sync');if(!b)return;b.hidden=!AUTH.email;b.className='syncb'+(st==='ok'?' ok':st==='auth'||st==='offline'?' bad':'');b.innerHTML='<i></i>'+({ok:'Salvato',saving:'Salvo…',auth:'Riconnetti',offline:'Non salvato'}[st]||'');b.disabled=!(st==='auth'||st==='offline');if(ui.tab==='profilo'&&$('sheet').hidden&&!document.activeElement.matches('input,textarea,select'))render()}
+function loadGIS(){return new Promise((ok,ko)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.async=true;x.onload=()=>ok();x.onerror=()=>ko(new Error('Non riesco a contattare Google: controlla la connessione.'));document.head.appendChild(x)})}
+function getToken(hint,prompt){return new Promise((ok,ko)=>{google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.appdata openid email',login_hint:hint||undefined,callback:r=>{if(r.error)return ko(new Error(r.error_description||r.error));AUTH.tok=r.access_token;AUTH.exp=Date.now()+((+r.expires_in||3600)-60)*1000;ok()},error_callback:e=>ko(new Error(e&&e.type==='popup_closed'?'Accesso annullato.':'Accesso non riuscito: riprova.'))}).requestAccessToken({prompt})})}
+async function gapi(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+AUTH.tok}});if(r.status===401){AUTH.exp=0;throw new Error('auth')}if(!r.ok)throw new Error('Google Drive: errore '+r.status);return r}
+async function remoteGet(){const r=await gapi(DRV+'?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent("name='nutri.json'"));const f=(await r.json()).files||[];AUTH.fid=f.length?f[0].id:null;return AUTH.fid?(await gapi(DRV+'/'+AUTH.fid+'?alt=media')).json():null}
+function payload(){const d=clone(S);d.ai={key:'',model:S.ai.model};return JSON.stringify(d)}
+async function remotePut(){const body=payload();if(AUTH.fid)await gapi(UPL+'/'+AUTH.fid+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});else{const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name:'nutri.json',parents:['appDataFolder']})],{type:'application/json'}));fd.append('file',new Blob([body],{type:'application/json'}));const r=await gapi(UPL+'?uploadType=multipart&fields=id',{method:'POST',body:fd});AUTH.fid=(await r.json()).id}}
+function schedulePush(){AUTH.dirty=true;clearTimeout(AUTH.timer);if(AUTH.state!=='auth')setSync('saving');AUTH.timer=setTimeout(push,1200)}
+async function push(){if(!AUTH.email||!AUTH.dirty)return;if(Date.now()>AUTH.exp){setSync('auth');return}try{AUTH.dirty=false;await remotePut();setSync('ok')}catch(e){AUTH.dirty=true;setSync(e.message==='auth'?'auth':'offline')}}
+const hasData=x=>x&&x.plan&&(x.plan.some(d=>Object.values(d.meals).some(M=>M.items.length))||Object.keys(x.stock||{}).length>0);
+function gate(html){$('gate').hidden=false;$('gbody').innerHTML=html}
+function gateStart(err){
+ const em=lastEmail();
+ if(!CLIENT_ID)return gate('<p class="tag" style="margin-top:20px">Configurazione non completata: manca l\'ID client Google nel codice dell\'app.</p>');
+ gate((err?`<p class="note" style="text-align:left;color:var(--ink)">${esc(err)}</p>`:'')+`<button class="cta" data-act="login" id="lgb" disabled>${em?'Continua come '+esc(em):'Accedi con Google'}</button>${em?'<button class="link" data-act="login2" style="margin-top:8px">Usa un altro account</button>':''}${err&&S.owner&&S.owner===em?'<button class="link" data-act="offline" style="margin-top:4px;display:block;width:100%">Apri senza connessione</button>':''}`);
+ loadGIS().then(()=>{const b=$('lgb');if(b)b.disabled=false}).catch(e=>gate(`<p class="note" style="text-align:left;color:var(--ink)">${esc(e.message)}</p><button class="ghost" data-act="retry" style="width:100%">Riprova</button>${S.owner&&S.owner===em?'<button class="link" data-act="offline" style="margin-top:4px">Apri senza connessione</button>':''}`));
+}
+async function login(other){
+ const em=other?'':lastEmail();
+ try{
+  await getToken(em,em?'':'select_account');
+  gate(wait('Carico i tuoi dati da Google Drive…'));
+  const u=await(await gapi('https://openidconnect.googleapis.com/v1/userinfo')).json(),email=String(u.email||'').toLowerCase();
+  if(!email)throw new Error('Non riesco a leggere l\'account Google.');
+  const remote=await remoteGet(),mine=!S.owner||S.owner===email,key=mine?S.ai.key:'';
+  AUTH.email=email;try{localStorage.setItem('nutri.email',email)}catch(e){}
+  if(remote&&remote.plan){S=remote;S.ai={model:DEFMODEL,...(S.ai||{}),key};finish(false)}
+  else if(mine&&hasData(S))gate('<p style="margin:20px 0 4px"><b>Sul tuo Drive non ci sono ancora dati.</b></p><p class="tag">Su questo dispositivo ci sono già piano, dispensa e registro. Vuoi salvarli nel tuo account?</p><button class="cta" data-act="migrate">Sì, porta i miei dati</button><button class="ghost" data-act="fresh" style="width:100%;margin-top:10px">Inizia da zero</button>');
+  else{S=seed();finish(true)}
+ }catch(e){gateStart(e.message==='auth'?'Sessione non valida, riprova.':e.message)}
+}
+function finish(pushNow){S.owner=AUTH.email;S.ai=S.ai||{key:'',model:DEFMODEL};S.ai.model=cleanModel(S.ai.model);saveLocal();$('gate').hidden=true;setSync('ok');route();if(pushNow){AUTH.dirty=true;push()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='login')login(false);else if(a==='login2')login(true);else if(a==='retry')gateStart();
+ else if(a==='migrate'){S.sample=false;finish(true)}else if(a==='fresh'){const k=S.ai.key;S=seed();S.ai.key=k;finish(true)}
+ else if(a==='offline'){$('gate').hidden=true;AUTH.email=S.owner;setSync('auth');route()}
+ else if(a==='reconnect'){getToken(AUTH.email,'').then(()=>{AUTH.dirty=true;return push()}).catch(err=>toast(err.message))}
+ else if(a==='logout'){(async()=>{if(AUTH.dirty&&Date.now()<AUTH.exp)await push();try{google.accounts.oauth2.revoke(AUTH.tok,()=>{})}catch(err){}try{localStorage.removeItem(KEY)}catch(err){}AUTH={tok:'',exp:0,email:'',fid:null,state:'',timer:0,dirty:false};S=seed();$('sync').hidden=true;gateStart()})()}
+});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!AUTH.email||Date.now()>AUTH.exp||AUTH.dirty)return;try{const r=await remoteGet();if(r&&r.plan&&(r.savedAt||0)>(S.savedAt||0)){const k=S.ai.key;S=r;S.ai={model:DEFMODEL,...(S.ai||{}),key:k};saveLocal();render();toast('Dati aggiornati da un altro dispositivo')}}catch(e){}});
+window.addEventListener('online',()=>{if(AUTH.dirty)push()});
+if(PREVIEW)route();else{route();gateStart()}
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
