@@ -24,3 +24,9 @@ La chiave resta solo nel browser del telefono, non è nel codice e non finisce n
 ## Dati
 
 I dati restano nel browser del telefono (localStorage). Da *Profilo → Backup* puoi copiarli e reimportarli altrove.
+
+## Aggiornare i servizi di IA
+
+Nell'app, **Profilo → Assistente IA → Aggiorna servizi e modelli** scarica `providers.json` da questo repository e chiede al servizio scelto l'elenco dei modelli disponibili.
+
+Per cambiare i modelli consigliati o i link alle pagine delle chiavi, modifica `providers.json` direttamente su GitHub: non serve toccare il codice. Per usare un servizio nuovo compatibile con le API di OpenAI (Mistral, DeepSeek, OpenRouter…) scegli **Altro** nell'app e inserisci indirizzo API e chiave.

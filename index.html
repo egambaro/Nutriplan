@@ -50,6 +50,8 @@ details.acc{padding:0 16px}details.acc>summary{display:flex;align-items:center;g
 details.acc>summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .18s}
 details.acc[open]>summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}details.acc[open]{padding-bottom:16px}
 .xl{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.seg3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}.seg3 button{min-height:56px;border:1px solid var(--line);border-radius:12px;background:none;font-weight:600;line-height:1.15}.seg3 button small{display:block;font-weight:400;font-size:12px;color:var(--mute)}.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.seg3 button[aria-pressed=true] small{color:inherit}
+.cd{font-family:ui-monospace,monospace;background:var(--soft);padding:1px 5px;border-radius:5px}
 .menu a b{display:block;font-size:16px;font-weight:600;color:var(--ink)}.menu a .tag{display:block}
 .back{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0 4px;font-weight:600;color:inherit;text-decoration:none}
 .big{font-size:clamp(34px,10vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.05}
@@ -196,7 +198,16 @@ const RULES=[];
 const P=[['pane','Pane','g'],['albume','Albume','ml'],['uova','Uova','pz'],['verdura','Verdura di stagione','g'],['gallette','Gallette di riso o mais','pz'],['wasa','Fette Wasa','pz'],['patate','Patate','g'],['polenta','Polenta','g'],['pasta','Pasta','g'],['riso_basmati','Riso basmati','g'],['riso_venere','Riso venere','g'],['riso_rosso','Riso rosso','g'],['cuscus','Cuscus','g'],['saraceno','Grano saraceno','g'],['gnocchi','Gnocchi','g'],['pollo','Petto di pollo','g'],['tacchino','Tacchino','g'],['pesce','Pesce fresco','g'],['tonno','Tonno al naturale','g'],['sgombro','Sgombro al naturale','g'],['salmone_aff','Salmone affumicato','g'],['carne_rossa','Carne rossa o bianca magra','g'],['legumi','Legumi cotti','g'],['ragu','Ragù di carne','g'],['feta','Feta greca','g'],['ricotta_light','Ricotta light','g'],['fiocchi','Fiocchi di latte','g'],['phila_protein','Philadelphia protein','g'],['phila_light','Philadelphia light','g'],['fesa_pollo','Fesa di pollo affettata','g'],['fesa_tacchino','Fesa di tacchino affettata','g'],['bresaola','Bresaola','g'],['yogurt_greco','Yogurt greco','g'],['kefir','Kefir','g'],['yogurt','Yogurt bianco','g'],['latte','Latte','ml'],['mandorle','Mandorle','g'],['anacardi','Anacardi','g'],['arachidi','Arachidi','g'],['noci','Noci','g'],['nocciole','Nocciole','g'],['crema_nocciole','Crema 100% nocciole','g'],['marmellata','Marmellata senza zuccheri aggiunti','g'],['avocado','Avocado','pz'],['frutta','Frutta di stagione','pz'],['cioccolato','Cioccolato fondente 70-80%','g'],['olio','Olio EVO','ml']];
 const GR={};
 const TPL={};
-const cleanModel=m=>{m=String(m||'').trim().toLowerCase().replace(/^models\//,'').replace(/\s+/g,'-');return /^[a-z0-9][a-z0-9.\-]*$/.test(m)?m:DEFMODEL};
+const PROV={google:{b:'Gemini',s:'Google',n:'Google Gemini',k:'key',m:'model',d:DEFMODEL,big:'gemini-3.8-flash',url:'https://aistudio.google.com/apikey',site:'Google AI Studio',pre:'AIza',steps:'<li>Apri {L} e accedi con il tuo account Google.</li><li>Tocca <b>Create API key</b> (Crea chiave API) e scegli un progetto, anche uno nuovo.</li><li>Tocca <b>Copy</b> e incolla la chiave qui sotto. Comincia sempre con <code class="cd">AIza</code>, cioè A e I maiuscole seguite da za.</li>',cost:'L\'uso personale rientra di solito nel livello gratuito.'},
+ openai:{b:'ChatGPT',s:'OpenAI',n:'OpenAI ChatGPT',k:'okey',m:'omodel',d:'gpt-6.1-terra',big:'gpt-6.2-sol',url:'https://platform.openai.com/api-keys',site:'OpenAI Platform',pre:'sk-',steps:'<li>Apri {L} e accedi (anche con l\'account di ChatGPT).</li><li>Tocca <b>Create new secret key</b>, dai un nome e conferma.</li><li>Copia subito la chiave, che comincia con <code class="cd">sk-</code>, e incollala qui sotto: dopo non sarà più visibile.</li>',cost:'Attenzione: l\'abbonamento a ChatGPT Plus non include le API. Serve caricare un credito prepagato su OpenAI Platform, nella sezione Billing.'},
+ anthropic:{b:'Claude',s:'Anthropic',n:'Anthropic Claude',k:'ckey',m:'cmodel',d:'claude-haiku-5-5',big:'claude-sonnet-5-5',url:'https://console.anthropic.com/settings/keys',site:'Claude Console',pre:'sk-ant-',steps:'<li>Apri {L} e accedi.</li><li>Tocca <b>Create Key</b>, dai un nome e conferma.</li><li>Copia la chiave, che comincia con <code class="cd">sk-ant-</code>, e incollala qui sotto.</li>',cost:'Attenzione: l\'abbonamento a Claude Pro non include le API. Serve caricare un credito prepagato nella Claude Console, nella sezione Billing.'},
+ custom:{b:'Altro',s:'compatibile OpenAI',n:'servizio compatibile OpenAI',k:'xkey',m:'xmodel',d:'',big:'',url:'',site:'il sito del servizio',pre:'',steps:'<li>Crea una chiave API sul sito del servizio, per esempio Mistral, DeepSeek o OpenRouter.</li><li>Incolla qui sotto l\'indirizzo API compatibile OpenAI indicato nella loro documentazione (di solito finisce con <code class="cd">/v1</code>) e la chiave.</li><li>Tocca <b>Aggiorna servizi e modelli</b> e scegli il modello.</li>',cost:'Funziona con i servizi compatibili con le API di OpenAI che accettano chiamate dal browser. Costi e limiti dipendono dal servizio.'}};
+const PK=()=>PROV[(S.ai&&S.ai.prov)]?S.ai.prov:'google',PV=()=>PROV[PK()];
+function applyCfg(c){if(!c||typeof c!=='object'||!c.providers)return;for(const[k,v]of Object.entries(c.providers)){const p=PROV[k];if(!p||!v)continue;for(const f of['d','big','site'])if(typeof v[f]==='string'&&v[f].length<80)p[f]=v[f];if(typeof v.url==='string'&&/^https:\/\//.test(v.url))p.url=v.url;if(typeof v.cost==='string')p.cost=esc(v.cost)}}
+const K=()=>(S.ai&&S.ai[PV().k])||'';
+const cleanModel=(m,d=DEFMODEL)=>{m=String(m||'').trim().replace(/^models\//,'').replace(/\s+/g,'-');if(!/[\/:]/.test(m))m=m.toLowerCase();return /^[A-Za-z0-9][A-Za-z0-9._\-\/:]*$/.test(m)?m:d};
+const MDL=()=>cleanModel(S.ai[PV().m],PV().d);
+const keepKeys=(o,n)=>{n={model:DEFMODEL,...(n||{})};for(const p of Object.values(PROV))n[p.k]=(o&&o[p.k])||'';n.prov=(o&&o.prov)||n.prov||'google';return n};
 const rules=()=>S.rules||RULES,gr=()=>S.gr||GR,tpl=()=>S.tpl||TPL,base=()=>S.base||null;
 const parse=s=>{const a=s.split(' ').filter(Boolean),r=[];for(let i=0;i<a.length;i+=2)r.push({p:a[i],q:+a[i+1]});return r};
 const $=id=>document.getElementById(id);
@@ -217,7 +228,7 @@ let S;
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
 if(!S||S.v!==2)S=seed();
 S.ai=S.ai||{key:'',model:DEFMODEL};
-S.ai.model=cleanModel(S.ai.model);
+try{applyCfg(S.provcfg)}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const save=()=>{S.savedAt=Date.now();saveLocal();if(AUTH.email)schedulePush()};
 const ui={open:{colazione:true},tab:'oggi',day:wd(new Date()),adding:null,q:'',swap:null};
@@ -253,7 +264,7 @@ const swi='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 
 const planEmpty=()=>!S.plan.some(d=>MEALS.some(([m])=>d.meals[m].items.length||d.meals[m].note));
 function vOggi(){
- if(planEmpty())return`<section class="card" style="text-align:center;padding:32px 20px"><h2>Carica il piano del nutrizionista</h2><p class="tag" style="font-size:15px;margin:8px 0 0">Word, PDF o foto: l'app lo trasforma nel menù della settimana, con dispensa e spesa collegate.</p><button class="cta" data-act="planUp">Carica il piano del nutrizionista</button><p class="tag" style="margin:16px 0 4px">Non hai ancora un piano?</p><button class="ghost" data-act="genPlan" style="width:100%;margin-top:10px">Genera piano provvisorio con l'IA</button><p class="tag" style="margin:12px 0 0">Per Word, PDF, foto e piano provvisorio serve la chiave dell'IA: ${S.ai.key?'già inserita.':`inseriscila in ${GOAI} (la crei gratis su ${AIS}).`}</p></section>`;
+ if(planEmpty())return`<section class="card" style="text-align:center;padding:32px 20px"><h2>Carica il piano del nutrizionista</h2><p class="tag" style="font-size:15px;margin:8px 0 0">Word, PDF o foto: l'app lo trasforma nel menù della settimana, con dispensa e spesa collegate.</p><button class="cta" data-act="planUp">Carica il piano del nutrizionista</button><p class="tag" style="margin:16px 0 4px">Non hai ancora un piano?</p><button class="ghost" data-act="genPlan" style="width:100%;margin-top:10px">Genera piano provvisorio con l'IA</button><p class="tag" style="margin:12px 0 0">Per Word, PDF, foto e piano provvisorio serve la chiave dell'IA: ${K()?'già inserita.':`inseriscila in ${GOAI} (la crei su ${AIS()}).`}</p></section>`;
  const t=new Date(),k=dk(t),day=S.plan[wd(t)],tr=trainOn(t),l=S.log[k]||{},ev=l.eaten||{},f=factor(),wt=l.water||0;
  const mon=addD(t,-wd(t));let done=0,planned=0;
  const week=DAYS.map((n,i)=>{const d=addD(mon,i),past=dk(d)<k,now=i===wd(t),L=S.log[dk(d)],on=trainOn(d);if(on)planned++;let c;if(past||now){c=L&&L.train!=null?(L.train?'y':'n'):(on?'p':'n');if(L&&L.train)done++}else c=on?'p':'n';return`<div class="wd${now?' now':''}">${n.slice(0,3)}<b class="num">${d.getDate()}</b><div class="dot ${c}"></div></div>`}).join('');
@@ -354,11 +365,12 @@ function vProfilo(){
  <div class="row" style="margin-top:14px"><div class="sp"><b>Adatta le porzioni al profilo</b><div class="tag">${p.adapt?(f===1?'Porzioni uguali al piano':'Porzioni ×'+f.toLocaleString('it-IT')+' (pane, pasta, secondi…); olio e pezzi restano uguali'):'Usi sempre le grammature del piano'}</div></div><button class="sw" role="switch" aria-checked="${p.adapt}" aria-label="Adatta le porzioni" data-act="adapt"></button></div>
  <p class="note">Stima con la formula Mifflin-St Jeor sul peso di riferimento (BMI tra 18,5 e 25), limitata a ±20% rispetto al piano. Il piano del tuo nutrizionista resta il riferimento: se peso o abitudini cambiano molto, chiedi a lui di aggiornarlo.</p></section>`,
  reg:()=>`<section class="card"><h2>Regole del nutrizionista</h2>${rules().length?`<ul class="rules">${rules().map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:'<p class="tag" style="margin:4px 0 0">Compariranno qui dopo aver caricato il piano del nutrizionista.</p>'}</section>`,
- ai:()=>`<section class="card"><h2>Assistente IA</h2><p class="tag" style="margin:4px 0 0">Google Gemini legge il piano del nutrizionista, genera il piano provvisorio, riconosce i prodotti dalle foto e suggerisce alternative e ricette. </p>
- <ol class="steps"><li>Apri ${AIS} e accedi con il tuo account Google.</li><li>Tocca <b>Create API key</b> (Crea chiave API) e scegli un progetto, anche uno nuovo.</li><li>Tocca <b>Copy</b> (Copia) accanto alla chiave e incollala qui sotto. È un codice lungo 39 caratteri che comincia sempre con <code style="font-family:ui-monospace,monospace;background:var(--soft);padding:1px 5px;border-radius:5px">AIza</code>, cioè A e I maiuscole seguite da za.</li></ol>
- <p class="tag" style="margin:8px 0 0">L'uso personale rientra di solito nel livello gratuito. Puoi controllare consumi e limiti dalla stessa pagina.</p>
- <div class="fg"><div class="full"><label for="ak">Chiave API di Google AI</label><input type="password" id="ak" data-ch="ai" data-k="key" value="${esc(S.ai.key)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Incolla la chiave"></div><div class="full"><label for="am">Modello</label><input type="text" id="am" data-ch="ai" data-k="model" value="${esc(S.ai.model)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><p class="tag" style="margin:6px 0 0">Lascia <span class="num">${DEFMODEL}</span> se non sai quale usare. <button class="link" data-act="defmodel" style="min-height:0">Ripristina</button></p></div></div>
- <button class="ghost" data-act="aitest" style="width:100%;margin-top:12px">Prova la connessione</button><p class="tag" id="aist" style="margin:8px 0 0">${S.ai.key?'Chiave salvata solo su questo dispositivo e esclusa dal backup.':'Nessuna chiave inserita.'}</p></section>`,
+ ai:()=>`<section class="card"><h2>Servizio di intelligenza artificiale</h2><p class="tag" style="margin:4px 0 0">L'IA legge il piano del nutrizionista, genera il piano provvisorio, riconosce i prodotti dalle foto e suggerisce alternative e ricette. Scegli il servizio di cui hai la chiave.</p>
+ <div class="seg3" role="group" aria-label="Servizio">${Object.entries(PROV).map(([k,p])=>`<button data-act="prov" data-v="${k}" aria-pressed="${PV()===p}">${p.b}<small>${p.s}</small></button>`).join('')}</div>
+ <button class="ghost" data-act="aiRefresh" style="width:100%;margin-top:12px">Aggiorna servizi e modelli</button><div id="aiup">${S.ai.upd?`<p class="tag" style="margin:6px 0 0">Ultimo aggiornamento: ${new Date(S.ai.upd).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>`:''}</div></section>
+ <section class="card"><h2>Chiave ${PV().n}</h2><ol class="steps">${PV().steps.replace('{L}',AIS())}</ol><p class="tag" style="margin:8px 0 0">${PV().cost}</p>
+ <div class="fg"><div class="full"><label for="ak">Chiave API</label><input type="password" id="ak" data-ch="ai" data-k="${PV().k}" value="${esc(K())}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${PV().pre}…"></div>${PK()==='custom'?`<div class="full"><label for="ab">Indirizzo API</label><input type="text" id="ab" data-ch="ai" data-k="xbase" value="${esc(S.ai.xbase||'')}" placeholder="https://api.esempio.com/v1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url"></div>`:''}<div class="full"><label for="am">Modello</label>${(()=>{const L=((S.ai.list||{})[PK()])||[],cur=MDL();return L.length&&!ui.manualModel?`<select id="am" data-ch="ai" data-k="${PV().m}">${L.includes(cur)?'':`<option value="${esc(cur)}" selected>${esc(cur||'Scegli un modello')}${cur?' (non disponibile)':''}</option>`}${L.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('')}</select>${cur&&!L.includes(cur)?'<p class="note" style="color:var(--ink);margin:6px 0 0">Il modello in uso non risulta più disponibile: scegline un altro dall\'elenco.</p>':''}<button class="link" data-act="manualModel" style="min-height:36px">Scrivi il nome a mano</button>`:`<input type="text" id="am" data-ch="ai" data-k="${PV().m}" value="${esc(cur)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`})()}${PV().d?`<p class="tag" style="margin:6px 0 0">Consigliato <span class="num">${esc(PV().d)}</span>${PV().big?`; per leggere o generare piani complessi è più preciso <span class="num">${esc(PV().big)}</span>`:''}. <button class="link" data-act="defmodel" style="min-height:0">Ripristina</button></p>`:''}</div></div>
+ <button class="ghost" data-act="aitest" style="width:100%;margin-top:12px">Prova la connessione</button><p class="tag" id="aist" style="margin:8px 0 0">${K()?'Chiave salvata solo su questo dispositivo e non sincronizzata su Drive.':'Nessuna chiave inserita.'}</p></section>`,
  piano:()=>`<section class="card"><h2>Piano del nutrizionista</h2><p class="tag" style="margin:4px 0 0">${S.src?`In uso: ${esc(S.src.name)}, ${S.src.ai?'generato':'caricato'} il ${new Date(S.src.date+'T12:00').toLocaleDateString('it-IT')}`:'In uso: piano iniziale'}</p>
  <button class="cta" data-act="planUp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Carica nuovo piano del nutrizionista</button>
  <p class="tag" style="margin:8px 0 0">Word (.docx), PDF, foto del piano o file .json di Nutri. Lo legge l'IA e ti mostra l'anteprima prima di sostituire il menù. Dispensa, registro, profilo e alimenti esclusi restano.</p>${needKey()}<button class="ghost" data-act="genPlan" style="width:100%;margin-top:14px">Genera piano provvisorio con l'IA</button>${S.prev?'<button class="link" data-act="planPrev">Torna al piano precedente</button>':''}</section>`};
@@ -369,11 +381,11 @@ function vProfilo(){
  if(sub==='ai')return back+SEC.ai();
  if(sub==='info')return back+`<section class="card">${LEGAL}</section><section class="card"><h2>Documenti</h2><div class="menu"><a href="privacy.html"><span class="sp"><b>Informativa sulla privacy</b></span>›</a><a href="termini.html"><span class="sp"><b>Termini di servizio</b></span>›</a>${!PREVIEW&&!isStandalone()?'<a href="#" data-act="install"><span class="sp"><b>Installa l\'app</b><span class="tag">Aggiungila alla schermata Home</span></span>›</a>':''}</div></section>`;
  if(sub==='stats')return back+vStats();
- const M=[['dati','Profilo','Dati personali, BMI, fabbisogno, alimenti esclusi'],['piano','Piano del nutrizionista',S.src?'In uso: '+esc(S.src.name):'Carica il piano in Word, PDF o foto'],['stats','Statistiche','Pasti, allenamenti, acqua, extra e peso'],['ai','Assistente IA',S.ai.key?'Chiave inserita':'Inserisci la chiave Google AI'],['info','Informative','Avvertenze, privacy e termini']];
+ const M=[['dati','Profilo','Dati personali, BMI, fabbisogno, alimenti esclusi'],['piano','Piano del nutrizionista',S.src?'In uso: '+esc(S.src.name):'Carica il piano in Word, PDF o foto'],['stats','Statistiche','Pasti, allenamenti, acqua, extra e peso'],['ai','Assistente IA',K()?PV().n+' · chiave inserita':'Scegli il servizio e inserisci la chiave'],['info','Informative','Avvertenze, privacy e termini']];
  return SEC.acc()+`<section class="card" style="padding-block:4px"><div class="menu">${M.map(([h,t,d])=>`<a href="#profilo-${h}"><span class="sp"><b>${t}</b><span class="tag">${d}</span></span>›</a>`).join('')}</div></section>`;
 }
 function render(){
- const t=new Date(),T={oggi:['Oggi',DAYS[wd(t)]+' '+t.getDate()+' '+t.toLocaleDateString('it-IT',{month:'long'})],piano:['Piano','Il menù settimanale del nutrizionista'],dispensa:['Dispensa','Il tuo frigo e la tua dispensa'],spesa:['Spesa','Ciò che manca per seguire il piano'],profilo:({'':['Profilo','Account e impostazioni'],dati:['Profilo','Dati personali, BMI e fabbisogno'],piano:['Piano del nutrizionista','Carica e consulta il piano'],ai:['Assistente IA','Chiave Google Gemini'],info:['Informative','Avvertenze, privacy e termini'],stats:['Statistiche','Il tuo andamento']})[ui.sub||'']}[ui.tab];
+ const t=new Date(),T={oggi:['Oggi',DAYS[wd(t)]+' '+t.getDate()+' '+t.toLocaleDateString('it-IT',{month:'long'})],piano:['Piano','Il menù settimanale del nutrizionista'],dispensa:['Dispensa','Il tuo frigo e la tua dispensa'],spesa:['Spesa','Ciò che manca per seguire il piano'],profilo:({'':['Profilo','Account e impostazioni'],dati:['Profilo','Dati personali, BMI e fabbisogno'],piano:['Piano del nutrizionista','Carica e consulta il piano'],ai:['Assistente IA','Servizio e chiave API'],info:['Informative','Avvertenze, privacy e termini'],stats:['Statistiche','Il tuo andamento']})[ui.sub||'']}[ui.tab];
  $('ttl').firstChild.textContent=T[0];$('sub').textContent=T[1];
  $('view').innerHTML={oggi:vOggi,piano:vPiano,dispensa:vDispensa,spesa:vSpesa,profilo:vProfilo}[ui.tab]();
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===ui.tab?'page':'false'));
@@ -398,16 +410,47 @@ function swapSheet(ctx,m,i){
 function tplSheet(ctx,m){ui.swap={ctx,m};openSheet(m==='colazione'?'Colazioni del piano':'Spuntini del piano',tpl()[m].map((t,i)=>parse(t[1]).some(x=>isNo(x.p))?'':`<button class="opt" data-act="useTpl" data-i="${i}"><span class="sp"><b>${esc(t[0])}</b><span class="tag" style="display:block">${parse(t[1]).map(x=>esc(pname(x.p))+' '+fmt(x.q,unit(x.p))).join(' · ')}${t[2]?' — '+esc(t[2]):''}</span></span><span class="go">Usa</span></button>`).join(''))}
 
 const ctxText=()=>{const p=S.prof;return((S.no||[]).length?`Alimenti che NON gli piacciono e che non devi mai proporre: ${S.no.map(pname).join(', ')}.\n`:'')+`Profilo: ${p.sex==='M'?'uomo':'donna'}, ${p.age} anni, ${p.h} cm, ${p.w} kg, ${LIFE[p.life][0].toLowerCase()}, ${ptrain()} allenamenti a settimana. Piano scritto da un nutrizionista, regole: ${rules().join('; ')}.`};
-async function gemini(prompt,imgs=[],mime='image/jpeg'){
- if(!S.ai.key)throw new Error('nokey');
- const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+cleanModel(S.ai.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':S.ai.key},body:JSON.stringify({contents:[{role:'user',parts:imgs.map(d=>({inline_data:{mime_type:mime,data:d}})).concat({text:prompt})}],generationConfig:{responseMimeType:'application/json'}})});
- if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('Errore '+r.status+(m?': '+m:''))}
- const j=await r.json(),txt=(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join('');
- return JSON.parse(txt.replace(/^\s*```(json)?|```\s*$/g,''));
+const pj=t=>{t=String(t||'').replace(/^\s*```(json)?|```\s*$/g,'');const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(a>=0&&b>a?t.slice(a,b+1):t)};
+async function aiFail(r){let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error.type))||''}catch(e){}throw new Error('Errore '+r.status+(m?': '+m:''))}
+async function listModels(){
+ const key=K(),pk=PK();if(!key)throw new Error('nokey');let r,ids=[];
+ if(pk==='google'){r=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200',{headers:{'x-goog-api-key':key}});if(!r.ok)await aiFail(r);ids=((await r.json()).models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(x=>/^gemini/.test(x)&&!/tts|image|embed|live|audio|native/.test(x))}
+ else if(pk==='openai'){r=await fetch('https://api.openai.com/v1/models',{headers:{Authorization:'Bearer '+key}});if(!r.ok)await aiFail(r);ids=((await r.json()).data||[]).map(m=>m.id).filter(x=>/^(gpt|o\d|chatgpt)/.test(x)&&!/audio|realtime|transcribe|tts|image|search|embed|moderation|instruct|codex/.test(x))}
+ else if(pk==='anthropic'){r=await fetch('https://api.anthropic.com/v1/models?limit=100',{headers:{'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}});if(!r.ok)await aiFail(r);ids=((await r.json()).data||[]).map(m=>m.id)}
+ else{const base=String(S.ai.xbase||'').replace(/\/+$/,'');if(!base)throw new Error('nobase');r=await fetch(base+'/models',{headers:{Authorization:'Bearer '+key}});if(!r.ok)await aiFail(r);ids=((await r.json()).data||[]).map(m=>m.id)}
+ return[...new Set(ids.filter(x=>typeof x==='string'&&x.length<100))].sort().reverse();
 }
-const aiErr=e=>/model name format|not found|is not supported/i.test(e.message)?`Nome del modello non valido: vai in ${GOAI} e tocca Ripristina accanto a Modello. <span class="tag">(${esc(e.message)})</span>`:/api key not valid|API_KEY_INVALID|PERMISSION_DENIED|API_KEY/i.test(e.message)?`La chiave non è valida: creane una nuova su ${AIS} e incollala in ${GOAI}.`:e.message==='nokey'?`Per usare l'IA serve la chiave Google AI: inseriscila in ${GOAI}. Se non ce l'hai, creala gratis su ${AIS}.`:/quota|RESOURCE_EXHAUSTED|429/i.test(e.message)?`Hai raggiunto il limite di richieste della tua chiave: riprova tra poco o controlla l'utilizzo su ${AIS}.`:e instanceof TypeError?'Connessione all\'IA non riuscita. Nell\'anteprima su Claude l\'IA è bloccata: funziona nella versione pubblicata su GitHub. Altrimenti controlla la rete.':esc(e.message);
-const AIS='<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="xl">Google AI Studio ↗</a>',GOAI='<a href="#profilo-ai" class="xl">Assistente IA</a>';
-const needKey=()=>S.ai.key?'':`<p class="note" style="color:var(--ink);margin:10px 0 0">Per questa funzione serve la chiave Google AI: inseriscila in ${GOAI}. Se non ce l'hai, creala gratis su ${AIS}.</p>`;
+async function refreshAI(){
+ const out=[],o=$('aiup');if(o)o.innerHTML=wait('Controllo gli aggiornamenti…');
+ try{const r=await fetch('providers.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const c=await r.json();if(c&&c.providers){S.provcfg=c;applyCfg(c);out.push('Consigli sui modelli aggiornati'+(c.version?' ('+esc(c.version)+')':'')+'.')}}}catch(e){}
+ if(K()){try{const L=await listModels();S.ai.list=S.ai.list||{};S.ai.list[PK()]=L;out.push(`${L.length} modelli disponibili per ${PV().n}.`)}catch(e){out.push('Elenco dei modelli non aggiornato: '+aiErr(e))}}else out.push('Inserisci la chiave per vedere i modelli disponibili.');
+ S.ai.upd=Date.now();save();render();const o2=$('aiup');if(o2)o2.innerHTML=out.map(x=>`<p class="tag" style="margin:4px 0 0">${x}</p>`).join('');
+}
+async function gemini(prompt,imgs=[],mime='image/jpeg'){
+ const key=K(),pv=PV(),model=MDL();if(!key)throw new Error('nokey');
+ if(pv===PROV.custom){
+  const base=String(S.ai.xbase||'').replace(/\/+$/,'');if(!base)throw new Error('nobase');
+  const parts=imgs.map(d=>({type:'image_url',image_url:{url:'data:'+mime+';base64,'+d}}));
+  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model,messages:[{role:'user',content:parts.concat({type:'text',text:prompt+'\nRispondi solo con JSON valido.'})}]})});
+  if(!r.ok)await aiFail(r);const j=await r.json();return pj(j.choices?.[0]?.message?.content);
+ }
+ if(pv===PROV.openai){
+  const parts=imgs.map(d=>mime==='application/pdf'?{type:'file',file:{filename:'piano.pdf',file_data:'data:application/pdf;base64,'+d}}:{type:'image_url',image_url:{url:'data:'+mime+';base64,'+d}});
+  const r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model,response_format:{type:'json_object'},messages:[{role:'user',content:parts.concat({type:'text',text:prompt})}]})});
+  if(!r.ok)await aiFail(r);const j=await r.json();return pj(j.choices?.[0]?.message?.content);
+ }
+ if(pv===PROV.anthropic){
+  const parts=imgs.map(d=>mime==='application/pdf'?{type:'document',source:{type:'base64',media_type:'application/pdf',data:d}}:{type:'image',source:{type:'base64',media_type:mime,data:d}});
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:12000,messages:[{role:'user',content:parts.concat({type:'text',text:prompt+'\nRispondi solo con JSON valido, senza testo prima o dopo.'})}]})});
+  if(!r.ok)await aiFail(r);const j=await r.json();return pj((j.content||[]).filter(x=>x.type==='text').map(x=>x.text).join(''));
+ }
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts:imgs.map(d=>({inline_data:{mime_type:mime,data:d}})).concat({text:prompt})}],generationConfig:{responseMimeType:'application/json'}})});
+ if(!r.ok)await aiFail(r);
+ const j=await r.json();return pj((j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join(''));
+}
+const aiErr=e=>/model name format|not found|is not supported/i.test(e.message)?`Nome del modello non valido: vai in ${GOAI} e tocca Ripristina accanto a Modello. <span class="tag">(${esc(e.message)})</span>`:/api key not valid|API_KEY_INVALID|PERMISSION_DENIED|API_KEY|incorrect api key|invalid x-api-key|authentication_error|invalid_api_key/i.test(e.message)?`La chiave non è valida: creane una nuova su ${AIS()} e incollala in ${GOAI}.`:e.message==='nobase'?`Inserisci l'indirizzo API del servizio in ${GOAI}.`:e.message==='nokey'?`Per usare l'IA serve la chiave: inseriscila in ${GOAI}. Se non ce l'hai, creala su ${AIS()}.`:/credit balance|insufficient_quota|billing/i.test(e.message)?`Il credito del tuo account ${PV().n} è esaurito o assente: ricaricalo su ${AIS()}, sezione Billing.`:/quota|RESOURCE_EXHAUSTED|429|rate.limit/i.test(e.message)?`Hai raggiunto il limite di richieste della tua chiave: riprova tra poco o controlla l'utilizzo su ${AIS()}.`:e instanceof TypeError?'Connessione all\'IA non riuscita. Nell\'anteprima su Claude l\'IA è bloccata: funziona nella versione pubblicata su GitHub. Altrimenti controlla la rete.':esc(e.message);
+const AIS=()=>`<a href="${PV().url}" target="_blank" rel="noopener" class="xl">${PV().site} ↗</a>`,GOAI='<a href="#profilo-ai" class="xl">Assistente IA</a>';
+const needKey=()=>K()?'':`<p class="note" style="color:var(--ink);margin:10px 0 0">Per questa funzione serve la chiave dell'IA: inseriscila in ${GOAI}. Se non ce l'hai, creala su ${AIS()}.</p>`;
 const wait=t=>`<p class="tag row" style="gap:8px;margin-top:12px"><span class="spin"></span>${t}</p>`;
 async function aiSwap(){
  const s=ui.swap,it=ctxItems(s.ctx,s.m)[s.i],o=$('aiOut');o.innerHTML=wait('Cerco alternative…');
@@ -568,7 +611,10 @@ document.addEventListener('click',e=>{
  else if(a==='per'){ui.per=+b.dataset.v;render()}
  else if(a==='exDel'){const i=+b.dataset.i;act('Extra rimosso',()=>{const l=lg(today),x=l.extra.splice(i,1)[0];if(x&&x.st)S.stock[x.p]=(S.stock[x.p]||0)+x.st})}
  else if(a==='noDel'){const p=b.dataset.p;act(pname(p)+' rimesso nella dieta',()=>{S.no=S.no.filter(x=>x!==p)})}
- else if(a==='defmodel'){S.ai.model=DEFMODEL;save();render();toast('Modello ripristinato')}
+ else if(a==='prov'){S.ai.prov=b.dataset.v;ui.manualModel=false;save();render()}
+ else if(a==='aiRefresh')refreshAI();
+ else if(a==='manualModel'){ui.manualModel=true;render();const m=$('am');if(m)m.focus()}
+ else if(a==='defmodel'){S.ai[PV().m]=PV().d;save();render();toast('Modello ripristinato')}
  else if(a==='aitest'){const st=$('aist');st.innerHTML='<span class="spin"></span> Provo…';gemini('Rispondi solo con JSON: {"ok":true}').then(()=>{st.textContent='Connessione riuscita.'}).catch(err=>{st.innerHTML=aiErr(err)})}
  else if(a==='close')closeSheet();
 });
@@ -582,7 +628,7 @@ document.addEventListener('change',e=>{
  else if(c==='stock'){const v=parseFloat(t.value);S.stock[t.dataset.p]=v>0?v:0;S.sample=false;save();render()}
  else if(c==='h'){S.h=+t.value;save();render()}
  else if(c==='prof'){const k=t.dataset.k,v=parseFloat(t.value);if(k==='w'&&v>0){S.wlog=S.wlog||{};S.wlog[dk(new Date())]=v}S.prof[k]=k==='life'?t.value:k==='train'?(v>=0&&v<=14?Math.round(v):S.prof[k]):(v>0?v:S.prof[k]);save();render()}
- else if(c==='ai'){const k=t.dataset.k;S.ai[k]=k==='model'?cleanModel(t.value):t.value.replace(/\s+/g,'');t.value=S.ai[k];save();const st=$('aist');if(st)st.textContent=S.ai.key?'Chiave salvata solo su questo dispositivo e esclusa dal backup.':'Nessuna chiave inserita.'}
+ else if(c==='ai'){const k=t.dataset.k,isM=Object.values(PROV).some(p=>p.m===k);S.ai[k]=isM?cleanModel(t.value,PV().d):k==='xbase'?t.value.trim():t.value.replace(/\s+/g,'');t.value=S.ai[k];save();const st=$('aist');if(st)st.textContent=K()?'Chiave salvata solo su questo dispositivo e non sincronizzata su Drive.':'Nessuna chiave inserita.'}
 });
 document.addEventListener('input',e=>{
  if(e.target.id==='srch'){ui.q=e.target.value;render();const s=$('srch');s.focus();s.setSelectionRange(s.value.length,s.value.length)}
@@ -612,7 +658,7 @@ function loadGIS(){return new Promise((ok,ko)=>{if(window.google&&google.account
 function getToken(hint,prompt){return new Promise((ok,ko)=>{google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/drive.appdata openid email',login_hint:hint||undefined,callback:r=>{if(r.error)return ko(new Error(r.error_description||r.error));AUTH.tok=r.access_token;AUTH.exp=Date.now()+((+r.expires_in||3600)-60)*1000;ok()},error_callback:e=>ko(new Error(e&&e.type==='popup_closed'?'Accesso annullato.':'Accesso non riuscito: riprova.'))}).requestAccessToken({prompt})})}
 async function gapi(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+AUTH.tok}});if(r.status===401){AUTH.exp=0;throw new Error('auth')}if(!r.ok)throw new Error('Google Drive: errore '+r.status);return r}
 async function remoteGet(){const r=await gapi(DRV+'?spaces=appDataFolder&fields=files(id)&q='+encodeURIComponent("name='nutri.json'"));const f=(await r.json()).files||[];AUTH.fid=f.length?f[0].id:null;return AUTH.fid?(await gapi(DRV+'/'+AUTH.fid+'?alt=media')).json():null}
-function payload(){const d=clone(S);d.ai={key:'',model:S.ai.model};return JSON.stringify(d)}
+function payload(){const d=clone(S);d.ai=keepKeys({prov:S.ai.prov},S.ai);for(const p of Object.values(PROV))d.ai[p.k]='';return JSON.stringify(d)}
 async function remotePut(){const body=payload();if(AUTH.fid)await gapi(UPL+'/'+AUTH.fid+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});else{const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name:'nutri.json',parents:['appDataFolder']})],{type:'application/json'}));fd.append('file',new Blob([body],{type:'application/json'}));const r=await gapi(UPL+'?uploadType=multipart&fields=id',{method:'POST',body:fd});AUTH.fid=(await r.json()).id}}
 function schedulePush(){AUTH.dirty=true;clearTimeout(AUTH.timer);if(AUTH.state!=='auth')setSync('saving');AUTH.timer=setTimeout(push,1200)}
 async function push(){if(!AUTH.email||!AUTH.dirty)return;if(Date.now()>AUTH.exp){setSync('auth');return}try{AUTH.dirty=false;await remotePut();setSync('ok')}catch(e){AUTH.dirty=true;setSync(e.message==='auth'?'auth':'offline')}}
@@ -631,22 +677,22 @@ async function login(other){
   gate(wait('Carico i tuoi dati da Google Drive…'));
   const u=await(await gapi('https://openidconnect.googleapis.com/v1/userinfo')).json(),email=String(u.email||'').toLowerCase();
   if(!email)throw new Error('Non riesco a leggere l\'account Google.');
-  const remote=await remoteGet(),mine=!S.owner||S.owner===email,key=mine?S.ai.key:'';
+  const remote=await remoteGet(),mine=!S.owner||S.owner===email,oldAi=mine?S.ai:{};
   AUTH.email=email;try{localStorage.setItem('nutri.email',email)}catch(e){}
-  if(remote&&remote.plan){S=remote;S.ai={model:DEFMODEL,...(S.ai||{}),key};finish(false)}
+  if(remote&&remote.plan){S=remote;S.ai=keepKeys(oldAi,S.ai);finish(false)}
   else if(mine&&hasData(S))gate('<p style="margin:20px 0 4px"><b>Sul tuo Drive non ci sono ancora dati.</b></p><p class="tag">Su questo dispositivo ci sono già piano, dispensa e registro. Vuoi salvarli nel tuo account?</p><button class="cta" data-act="migrate">Sì, porta i miei dati</button><button class="ghost" data-act="fresh" style="width:100%;margin-top:10px">Inizia da zero</button>');
   else{S=seed();finish(true)}
  }catch(e){gateStart(e.message==='auth'?'Sessione non valida, riprova.':e.message)}
 }
-function finish(pushNow){S.owner=AUTH.email;S.ai=S.ai||{key:'',model:DEFMODEL};S.ai.model=cleanModel(S.ai.model);saveLocal();$('gate').hidden=true;setSync('ok');route();if(pushNow){AUTH.dirty=true;push()}}
+function finish(pushNow){S.owner=AUTH.email;S.ai=S.ai||{key:'',model:DEFMODEL};saveLocal();$('gate').hidden=true;setSync('ok');route();if(pushNow){AUTH.dirty=true;push()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='login')login(false);else if(a==='login2')login(true);else if(a==='retry')gateStart();
- else if(a==='migrate'){S.sample=false;finish(true)}else if(a==='fresh'){const k=S.ai.key;S=seed();S.ai.key=k;finish(true)}
+ else if(a==='migrate'){S.sample=false;finish(true)}else if(a==='fresh'){const k=S.ai;S=seed();S.ai=keepKeys(k,S.ai);finish(true)}
  else if(a==='offline'){$('gate').hidden=true;AUTH.email=S.owner;setSync('auth');route()}
  else if(a==='reconnect'){getToken(AUTH.email,'').then(()=>{AUTH.dirty=true;return push()}).catch(err=>toast(err.message))}
  else if(a==='logout'){(async()=>{if(AUTH.dirty&&Date.now()<AUTH.exp)await push();try{google.accounts.oauth2.revoke(AUTH.tok,()=>{})}catch(err){}try{localStorage.removeItem(KEY)}catch(err){}AUTH={tok:'',exp:0,email:'',fid:null,state:'',timer:0,dirty:false};S=seed();$('sync').hidden=true;gateStart()})()}
 });
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!AUTH.email||Date.now()>AUTH.exp||AUTH.dirty)return;try{const r=await remoteGet();if(r&&r.plan&&(r.savedAt||0)>(S.savedAt||0)){const k=S.ai.key;S=r;S.ai={model:DEFMODEL,...(S.ai||{}),key:k};saveLocal();render();toast('Dati aggiornati da un altro dispositivo')}}catch(e){}});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!AUTH.email||Date.now()>AUTH.exp||AUTH.dirty)return;try{const r=await remoteGet();if(r&&r.plan&&(r.savedAt||0)>(S.savedAt||0)){const k=S.ai;S=r;S.ai=keepKeys(k,S.ai);saveLocal();render();toast('Dati aggiornati da un altro dispositivo')}}catch(e){}});
 window.addEventListener('online',()=>{if(AUTH.dirty)push()});
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let bip=null;
