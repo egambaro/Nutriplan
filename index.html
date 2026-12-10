@@ -40,6 +40,9 @@ button{cursor:pointer}
 main{padding:16px}
 .syncb{border:0;background:none;font-size:13px;color:var(--mute);min-height:44px;padding:0 4px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .syncb i{width:8px;height:8px;border-radius:50%;background:var(--mute)}.syncb.ok i{background:var(--go)}.syncb.bad{color:var(--ink);font-weight:600;text-decoration:underline}.syncb.bad i{background:var(--ink)}
+#modal{z-index:30;align-items:center;padding:16px}#modal>div{border-radius:20px;padding:20px}.modal h2{font-size:20px}
+.steps{margin:12px 0 0;padding-left:20px}.steps li{margin:6px 0}
+.legal p{margin:10px 0;font-size:15px}
 .gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;place-items:center;padding:24px}.gate[hidden]{display:none}
 .gate>div{max-width:360px;width:100%;text-align:center}.gate h1{font-size:40px;letter-spacing:-.03em;margin:12px 0 4px}.gate svg{color:var(--ink)}
 .card{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;background:var(--bg)}
@@ -51,6 +54,7 @@ h3{font-size:13px;margin:20px 0 8px;font-weight:600;color:var(--mute)}
 .tag{font-size:13px;color:var(--mute)}
 .empty{padding:24px 8px;text-align:center;color:var(--mute)}
 .cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--go);color:var(--goink);font-weight:600;margin-top:14px;padding:0 16px}
+[hidden]{display:none!important}
 .cta:hover{filter:brightness(1.07)}.cta:disabled{background:var(--soft);color:var(--mute);cursor:default}
 .ghost{min-height:44px;border:1px solid var(--line);border-radius:12px;background:none;padding:0 14px;font-weight:500}
 .link{border:0;background:none;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px;font-weight:500}
@@ -159,7 +163,8 @@ textarea.noteed{min-height:0;font:16px/1.4 inherit;font-family:inherit;color:var
 <a href="#profilo" data-tab="profilo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profilo</a>
 </div></nav>
 <input type="file" id="planf" accept=".docx,.pdf,.json,application/pdf,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*" hidden>
-<div class="gate" id="gate" hidden><div><svg width="72" height="72" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="currentColor"/><circle cx="256" cy="256" r="150" fill="none" stroke="var(--bg)" stroke-width="28"/><path d="M196 262l42 42 82-88" fill="none" stroke="var(--go)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Nutri</h1><p class="tag" style="font-size:15px">Piano alimentare, dispensa e spesa. Accedi con il tuo account Google: i tuoi dati vengono salvati nel tuo Google Drive.</p><div id="gbody"></div></div></div>
+<div class="gate" id="gate" hidden><div><svg width="72" height="72" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="currentColor"/><circle cx="256" cy="256" r="150" fill="none" stroke="var(--bg)" stroke-width="28"/><path d="M196 262l42 42 82-88" fill="none" stroke="var(--go)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Nutri</h1><p class="tag" style="font-size:15px">Piano alimentare, dispensa e spesa. Accedi con il tuo account Google: i tuoi dati vengono salvati nel tuo Google Drive.</p><div id="gbody"></div><p class="tag" style="margin-top:24px"><a href="privacy.html" style="color:inherit">Privacy</a> · <a href="termini.html" style="color:inherit">Termini di servizio</a></p></div></div>
+<div class="sheet modal" id="modal" hidden><div role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT"></h2><div id="mc"></div></div></div>
 <div class="toast" id="toast" role="status" hidden><span id="tmsg"></span><button id="tundo">Annulla</button></div>
 <div class="sheet" id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="shT">
 <div class="row"><h2 id="shT" class="sp"></h2><button class="x" data-act="close" aria-label="Chiudi">×</button></div>
@@ -309,7 +314,8 @@ function vProfilo(){
  <button class="ghost" data-act="aitest" style="width:100%;margin-top:12px">Prova la connessione</button><p class="tag" id="aist" style="margin:8px 0 0">${S.ai.key?'Chiave salvata solo su questo dispositivo e esclusa dal backup.':'Nessuna chiave inserita.'}</p></section>
  <section class="card"><h2>Piano del nutrizionista</h2><p class="tag" style="margin:4px 0 0">${S.src?`In uso: ${esc(S.src.name)}, caricato il ${new Date(S.src.date+'T12:00').toLocaleDateString('it-IT')}`:'In uso: piano iniziale'}</p>
  <button class="cta" data-act="planUp"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>Carica nuovo piano del nutrizionista</button>
- <p class="tag" style="margin:8px 0 0">Word (.docx), PDF, foto del piano o file .json di Nutri. Lo legge l'IA e ti mostra l'anteprima prima di sostituire il menù. Dispensa, registro, profilo e alimenti esclusi restano.</p>${S.prev?'<button class="link" data-act="planPrev">Torna al piano precedente</button>':''}</section>`;
+ <p class="tag" style="margin:8px 0 0">Word (.docx), PDF, foto del piano o file .json di Nutri. Lo legge l'IA e ti mostra l'anteprima prima di sostituire il menù. Dispensa, registro, profilo e alimenti esclusi restano.</p>${S.prev?'<button class="link" data-act="planPrev">Torna al piano precedente</button>':''}</section>
+ <div class="links" style="justify-content:center;margin-bottom:8px"><button class="link" data-act="legal">Avvertenze e privacy</button>${!PREVIEW&&!isStandalone()?'<button class="link" data-act="install">Installa l\'app</button>':''}</div>`;
 }
 
 function render(){
@@ -553,7 +559,30 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 });
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible'||!AUTH.email||Date.now()>AUTH.exp||AUTH.dirty)return;try{const r=await remoteGet();if(r&&r.plan&&(r.savedAt||0)>(S.savedAt||0)){const k=S.ai.key;S=r;S.ai={model:DEFMODEL,...(S.ai||{}),key:k};saveLocal();render();toast('Dati aggiornati da un altro dispositivo')}}catch(e){}});
 window.addEventListener('online',()=>{if(AUTH.dirty)push()});
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let bip=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const b=$('instNow');if(b)b.hidden=false});
+window.addEventListener('appinstalled',()=>{bip=null;closeModal();toast('Nutri installata: aprila dalla schermata Home')});
+function modal(t,h){$('mT').textContent=t;$('mc').innerHTML=h;$('modal').hidden=false;const b=$('mc').querySelector('button');if(b)b.focus()}
+function closeModal(){$('modal').hidden=true}
+const LEGAL=`<div class="legal"><p><b>Non sostituisce il medico.</b> Nutri ti aiuta a seguire il piano scritto dal tuo nutrizionista o dal tuo medico, ma non sostituisce il loro parere: non è un dispositivo medico e non fa diagnosi. Fabbisogno, BMI e porzioni adattate sono stime. Per qualsiasi dubbio sulla tua salute o sulla tua alimentazione rivolgiti a un professionista.</p>
+<p><b>L'app non raccoglie dati.</b> Chi ha sviluppato Nutri non riceve nulla: niente server, niente statistiche, niente pubblicità. I tuoi dati restano su questo dispositivo e nel tuo Google Drive, in una cartella riservata all'app che solo tu puoi usare.</p>
+<p class="tag">Se usi l'assistente IA, i testi e le foto che invii vengono elaborati da Google Gemini con la tua chiave personale, secondo le condizioni di Google.</p><p class="tag"><a href="privacy.html" style="color:inherit">Informativa sulla privacy</a> · <a href="termini.html" style="color:inherit">Termini di servizio</a></p></div>`;
+function showLegal(first){modal(first?'Prima di iniziare':'Avvertenze e privacy',LEGAL+`<button class="cta" data-act="legalOk" data-first="${first?1:''}">${first?'Ho capito, continua':'Chiudi'}</button>`)}
+function installHTML(){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),and=/Android/i.test(navigator.userAgent);
+ const st=ios?'<li>In Safari tocca <b>Condividi</b>, il quadrato con la freccia in basso.</li><li>Scorri e scegli <b>Aggiungi alla schermata Home</b>.</li><li>Tocca <b>Aggiungi</b>.</li>':and?'<li>In Chrome tocca il menu <b>⋮</b> in alto a destra.</li><li>Scegli <b>Aggiungi a schermata Home</b>, poi <b>Installa</b>.</li><li>Apri Nutri dalla nuova icona.</li>':'<li>In Chrome o Edge cerca l\'icona <b>Installa</b> a destra della barra degli indirizzi.</li><li>Oppure apri il menu <b>⋮</b> e scegli <b>Installa Nutri</b> (in Chrome: Trasmetti, salva e condividi).</li>';
+ return`<p style="font-size:15px;margin:8px 0 0">Per usarla al meglio installala: si apre a schermo intero dalla sua icona, come un'app, e funziona anche senza connessione.</p><button class="cta" id="instNow" data-act="instNow"${bip?'':' hidden'}>Installa ora</button><p class="tag" style="margin:14px 0 0">${bip?'Oppure dalle impostazioni del browser:':'Dalle impostazioni del browser:'}</p><ol class="steps">${st}</ol><button class="ghost" data-act="instLater" style="width:100%;margin-top:14px">Non ora</button>`}
+function maybeInstall(force){if(PREVIEW||isStandalone())return;let t=0;try{t=+localStorage.getItem('nutri.instLater')||0}catch(e){}if(!force&&Date.now()-t<3*864e5)return;modal('Installa Nutri',installHTML())}
+const legalOk=()=>{try{return localStorage.getItem('nutri.legal')==='1'}catch(e){return false}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='legal')showLegal(false);
+ else if(a==='legalOk'){try{localStorage.setItem('nutri.legal','1')}catch(err){}closeModal();if(b.dataset.first)setTimeout(()=>maybeInstall(),300)}
+ else if(a==='install')maybeInstall(true);
+ else if(a==='instNow'){if(bip){bip.prompt();bip.userChoice.then(r=>{bip=null;if(r.outcome==='accepted')closeModal()})}}
+ else if(a==='instLater'){try{localStorage.setItem('nutri.instLater',String(Date.now()))}catch(err){}closeModal()}
+});
 if(PREVIEW)route();else{route();gateStart()}
+if(!legalOk())showLegal(true);else setTimeout(()=>maybeInstall(),600);
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
