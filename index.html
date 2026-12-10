@@ -389,17 +389,22 @@ function vProfilo(){
  if(sub==='ai')return back+SEC.ai();
  if(sub==='info')return back+`<section class="card">${LEGAL}</section><section class="card"><h2>Documenti</h2><div class="menu"><a href="privacy.html"><span class="sp"><b>Informativa sulla privacy</b></span>›</a><a href="termini.html"><span class="sp"><b>Termini di servizio</b></span>›</a>${!PREVIEW&&!isStandalone()?'<a href="#" data-act="install"><span class="sp"><b>Installa l\'app</b><span class="tag">Aggiungila alla schermata Home</span></span>›</a>':''}</div></section>`;
  if(sub==='stats')return back+vStats();
- const M=[['dati','Profilo','Dati personali, BMI, fabbisogno, alimenti esclusi'],['piano','Piano del nutrizionista',S.src?'In uso: '+esc(S.src.name):'Carica il piano in Word, PDF o foto'],['stats','Statistiche','Pasti, allenamenti, acqua, extra e peso'],['ai','Assistente IA',K()?PV().n+' · chiave inserita':'Scegli il servizio e inserisci la chiave'],['info','Informative','Avvertenze, privacy e termini']];
+ if(sub==='aiuto'){const sub2='Nutri: segnalazione o suggerimento',body='Ciao,\n\n[Descrivi qui il problema o il suggerimento. Se è un errore, scrivi cosa stavi facendo e cosa è successo.]\n\n---\nDispositivo: '+(/Android/i.test(navigator.userAgent)?'Android':/iPhone|iPad/i.test(navigator.userAgent)?'iPhone/iPad':'Computer')+(isStandalone()?', app installata':', browser');
+  return back+`<section class="card"><h2>Hai trovato un problema o hai un'idea?</h2><p style="margin:8px 0 0">Scrivici per segnalare un errore nell'app o per proporre un miglioramento.</p>
+  <a class="cta" style="text-decoration:none" href="mailto:${MAIL}?subject=${encodeURIComponent(sub2)}&body=${encodeURIComponent(body)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Scrivi un'email</a>
+  <div class="row" style="margin-top:12px"><span class="sp num" style="overflow-wrap:anywhere">${MAIL}</span><button class="ghost" data-act="copyMail" style="flex:none">Copia</button></div>
+  <p class="tag" style="margin:12px 0 0">Per aiutarci a capire il problema, indica cosa stavi facendo e, se puoi, allega uno screenshot. Non inviare la tua chiave API né dati sulla tua salute.</p></section>`}
+ const M=[['dati','Profilo','Dati personali, BMI, fabbisogno, alimenti esclusi'],['piano','Piano del nutrizionista',S.src?'In uso: '+esc(S.src.name):'Carica il piano in Word, PDF o foto'],['stats','Statistiche','Pasti, allenamenti, acqua, extra e peso'],['ai','Assistente IA',K()?PV().n+' · chiave inserita':'Scegli il servizio e inserisci la chiave'],['info','Informative','Avvertenze, privacy e termini'],['aiuto','Assistenza e suggerimenti','Segnala un problema o proponi un miglioramento']];
  return SEC.acc()+`<section class="card" style="padding-block:4px"><div class="menu">${M.map(([h,t,d])=>`<a href="#profilo-${h}"><span class="sp"><b>${t}</b><span class="tag">${d}</span></span>›</a>`).join('')}</div></section>`;
 }
 function render(){
- const t=new Date(),T={oggi:['Oggi',DAYS[wd(t)]+' '+t.getDate()+' '+t.toLocaleDateString('it-IT',{month:'long'})],piano:['Piano','Il menù settimanale del nutrizionista'],dispensa:['Dispensa','Il tuo frigo e la tua dispensa'],spesa:['Spesa','Ciò che manca per seguire il piano'],profilo:({'':['Profilo','Account e impostazioni'],dati:['Profilo','Dati personali, BMI e fabbisogno'],piano:['Piano del nutrizionista','Carica e consulta il piano'],ai:['Assistente IA','Servizio e chiave API'],info:['Informative','Avvertenze, privacy e termini'],stats:['Statistiche','Il tuo andamento']})[ui.sub||'']}[ui.tab];
+ const t=new Date(),T={oggi:['Oggi',DAYS[wd(t)]+' '+t.getDate()+' '+t.toLocaleDateString('it-IT',{month:'long'})],piano:['Piano','Il menù settimanale del nutrizionista'],dispensa:['Dispensa','Il tuo frigo e la tua dispensa'],spesa:['Spesa','Ciò che manca per seguire il piano'],profilo:({'':['Profilo','Account e impostazioni'],dati:['Profilo','Dati personali, BMI e fabbisogno'],piano:['Piano del nutrizionista','Carica e consulta il piano'],ai:['Assistente IA','Servizio e chiave API'],info:['Informative','Avvertenze, privacy e termini'],stats:['Statistiche','Il tuo andamento'],aiuto:['Assistenza','Segnalazioni e suggerimenti']})[ui.sub||'']}[ui.tab];
  $('ttl').firstChild.textContent=T[0];$('sub').textContent=T[1];
  $('view').innerHTML={oggi:vOggi,piano:vPiano,dispensa:vDispensa,spesa:vSpesa,profilo:vProfilo}[ui.tab]();
  document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.tab===ui.tab?'page':'false'));
  const L=shopList(),n=L.length+exVis(L).filter(x=>!x.done).length;$('nb').hidden=!n;$('nb').textContent=n;
 }
-function route(){if(!$('sheet').hidden)closeSheet();if(!$('modal').hidden&&legalOk())closeModal();const h=location.hash.slice(1),[t,sb]=h.split('-');ui.tab=['oggi','piano','dispensa','spesa','profilo'].includes(t)?t:'oggi';ui.sub=ui.tab==='profilo'&&['dati','piano','ai','info','stats'].includes(sb)?sb:'';ui.adding=null;render();window.scrollTo(0,0)}
+function route(){if(!$('sheet').hidden)closeSheet();if(!$('modal').hidden&&legalOk())closeModal();const h=location.hash.slice(1),[t,sb]=h.split('-');ui.tab=['oggi','piano','dispensa','spesa','profilo'].includes(t)?t:'oggi';ui.sub=ui.tab==='profilo'&&['dati','piano','ai','info','stats','aiuto'].includes(sb)?sb:'';ui.adding=null;render();window.scrollTo(0,0)}
 
 function openSheet(title,html){$('shT').textContent=title;$('shc').innerHTML=html;$('sheet').hidden=false}
 function closeSheet(){$('sheet').hidden=true;ui.swap=null}
@@ -617,6 +622,7 @@ document.addEventListener('click',e=>{
  else if(a==='openMeal'){e.preventDefault();ui.day=wd(today);ui.open={[m]:true};location.hash='#piano'}
  else if(a==='genPlan')genSheet();
  else if(a==='genGo')genPlan();
+ else if(a==='copyMail')copy(MAIL,'Indirizzo copiato');
  else if(a==='per'){ui.per=+b.dataset.v;render()}
  else if(a==='exDel'){const i=+b.dataset.i;act('Extra rimosso',()=>{const l=lg(today),x=l.extra.splice(i,1)[0];if(x&&x.st)S.stock[x.p]=(S.stock[x.p]||0)+x.st})}
  else if(a==='noDel'){const p=b.dataset.p;act(pname(p)+' rimesso nella dieta',()=>{S.no=S.no.filter(x=>x!==p)})}
@@ -709,6 +715,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const
 window.addEventListener('appinstalled',()=>{bip=null;closeModal();toast('Nutri installata: aprila dalla schermata Home')});
 function modal(t,h){$('mT').textContent=t;$('mc').innerHTML=h;$('modal').hidden=false;const b=$('mc').querySelector('button');if(b)b.focus()}
 function closeModal(){$('modal').hidden=true}
+const MAIL='assistant@salmonserenade.com';
 const LEGAL=`<div class="legal"><p><b>Non sostituisce il medico.</b> Nutri ti aiuta a seguire il piano scritto dal tuo nutrizionista o dal tuo medico, ma non sostituisce il loro parere: non è un dispositivo medico e non fa diagnosi. Fabbisogno, BMI e porzioni adattate sono stime. Per qualsiasi dubbio sulla tua salute o sulla tua alimentazione rivolgiti a un professionista.</p>
 <p><b>L'app non raccoglie dati.</b> Chi ha sviluppato Nutri non riceve nulla: niente server, niente statistiche, niente pubblicità. I tuoi dati restano su questo dispositivo e nel tuo Google Drive, in una cartella riservata all'app che solo tu puoi usare.</p>
 <p class="tag">Se usi l'assistente IA, i testi e le foto che invii vengono elaborati da Google Gemini con la tua chiave personale, secondo le condizioni di Google.</p><p class="tag"><a href="privacy.html" style="color:inherit">Informativa sulla privacy</a> · <a href="termini.html" style="color:inherit">Termini di servizio</a></p></div>`;
