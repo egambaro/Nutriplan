@@ -8,7 +8,7 @@ Web app minimal per seguire il piano nutrizionale settimanale: pasti del giorno,
 2. Vai su **Settings → Pages**, in *Source* scegli **Deploy from a branch**, branch `main`, cartella `/ (root)`, poi **Save**.
 3. Dopo un minuto l'app è online su `https://<tuo-utente>.github.io/nutri/`.
 
-## Installarla sul Samsung S25 Ultra
+## Installarla su smartphone
 
 Apri il link con Chrome, tocca il menu ⋮ e scegli **Aggiungi a schermata Home → Installa**. Si apre a schermo intero e funziona anche offline (l'IA richiede la connessione).
 
