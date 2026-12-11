@@ -752,15 +752,15 @@ const LEGAL=`<div class="legal"><p><b>Non sostituisce il medico.</b> Nutri ti ai
 function showLegal(first){modal(first?'Prima di iniziare':'Avvertenze e privacy',LEGAL+`<button class="cta" data-act="legalOk" data-first="${first?1:''}">${first?'Ho capito, continua':'Chiudi'}</button>`)}
 function installHTML(){const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent),and=/Android/i.test(navigator.userAgent);
  const st=ios?'<li>In Safari tocca <b>Condividi</b>, il quadrato con la freccia in basso.</li><li>Scorri e scegli <b>Aggiungi alla schermata Home</b>.</li><li>Tocca <b>Aggiungi</b>.</li>':and?'<li>In Chrome tocca il menu <b>⋮</b> in alto a destra.</li><li>Scegli <b>Aggiungi a schermata Home</b>, poi <b>Installa</b>.</li><li>Apri Nutri dalla nuova icona.</li>':'<li>In Chrome o Edge cerca l\'icona <b>Installa</b> a destra della barra degli indirizzi.</li><li>Oppure apri il menu <b>⋮</b> e scegli <b>Installa Nutri</b> (in Chrome: Trasmetti, salva e condividi).</li>';
- return`<p style="font-size:15px;margin:8px 0 0">Per usarla al meglio installala: si apre a schermo intero dalla sua icona, come un'app, e funziona anche senza connessione.</p><button class="cta" id="instNow" data-act="instNow"${bip?'':' hidden'}>Installa ora</button><p class="tag" style="margin:14px 0 0">${bip?'Oppure dalle impostazioni del browser:':'Dalle impostazioni del browser:'}</p><ol class="steps">${st}</ol><button class="ghost" data-act="instLater" style="width:100%;margin-top:14px">Non ora</button>`}
-function maybeInstall(force){if(PREVIEW||isStandalone())return;let t=0;try{t=+localStorage.getItem('nutri.instLater')||0}catch(e){}if(!force&&Date.now()-t<3*864e5)return;modal('Installa Nutri',installHTML())}
+ return`<p style="font-size:15px;margin:8px 0 0">Per usarla al meglio installala: si apre a schermo intero dalla sua icona, come un'app, e funziona anche senza connessione.</p><button class="cta" id="instNow" data-act="instNow"${bip?'':' hidden'}>Installa ora</button><p class="tag" style="margin:14px 0 0">${bip?'Oppure dalle impostazioni del browser:':'Dalle impostazioni del browser:'}</p><ol class="steps">${st}</ol><button class="ghost" data-act="instLater" style="width:100%;margin-top:14px">Continua nel browser</button>`}
+function maybeInstall(){if(PREVIEW||isStandalone())return;modal('Installa Nutri',installHTML())}
 const legalOk=()=>{try{return localStorage.getItem('nutri.legal')==='1'}catch(e){return false}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
  if(a==='legal')showLegal(false);
  else if(a==='legalOk'){try{localStorage.setItem('nutri.legal','1')}catch(err){}closeModal();if(b.dataset.first)setTimeout(()=>maybeInstall(),300)}
  else if(a==='install'){e.preventDefault();maybeInstall(true)}
  else if(a==='instNow'){if(bip){bip.prompt();bip.userChoice.then(r=>{bip=null;if(r.outcome==='accepted')closeModal()})}}
- else if(a==='instLater'){try{localStorage.setItem('nutri.instLater',String(Date.now()))}catch(err){}closeModal()}
+ else if(a==='instLater')closeModal();
 });
 if(PREVIEW)route();else{route();gateStart()}
 if(!legalOk())showLegal(true);else setTimeout(()=>maybeInstall(),600);
