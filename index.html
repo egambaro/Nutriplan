@@ -449,8 +449,16 @@ async function refreshAI(){
  if(K()){try{const L=await listModels();S.ai.list=S.ai.list||{};S.ai.list[PK()]=L;out.push(`${L.length} modelli disponibili per ${PV().n}.`)}catch(e){out.push('Elenco dei modelli non aggiornato: '+aiErr(e))}}else out.push('Inserisci la chiave per vedere i modelli disponibili.');
  S.ai.upd=Date.now();save();render();const o2=$('aiup');if(o2)o2.innerHTML=out.map(x=>`<p class="tag" style="margin:4px 0 0">${x}</p>`).join('');
 }
+const busy=e=>/Errore (429|500|502|503|504|529)\b|overload|high demand|UNAVAILABLE|temporarily/i.test(e.message)&&!/per day|daily|billing|credit|insufficient_quota/i.test(e.message);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function noteRetry(m){document.querySelectorAll('.wmsg').forEach(x=>{x.textContent=m})}
 async function gemini(prompt,imgs=[],mime='image/jpeg'){
- const key=K(),pv=PV(),model=MDL();if(!key)throw new Error('nokey');
+ const pv=PV(),m0=MDL(),models=[m0,...[pv.d,pv.big].filter(x=>x&&x!==m0)].slice(0,2);let last;
+ for(let k=0;k<models.length;k++){for(let i=0;i<3;i++){try{return await geminiOnce(prompt,imgs,mime,models[k])}catch(e){last=e;if(!busy(e))throw e;noteRetry(k||i<2?`Il servizio è molto richiesto in questo momento: riprovo${k?' con il modello '+models[k]:''}…`:`Il modello è occupato: provo con ${models[k+1]||'un nuovo tentativo'}…`);if(i<2)await sleep([2000,5000][i])}}}
+ throw last;
+}
+async function geminiOnce(prompt,imgs,mime,model){
+ const key=K(),pv=PV();if(!key)throw new Error('nokey');
  if(pv===PROV.custom){
   const base=String(S.ai.xbase||'').replace(/\/+$/,'');if(!base)throw new Error('nobase');
   const parts=imgs.map(d=>({type:'image_url',image_url:{url:'data:'+mime+';base64,'+d}}));
@@ -471,10 +479,10 @@ async function gemini(prompt,imgs=[],mime='image/jpeg'){
  if(!r.ok)await aiFail(r);
  const j=await r.json();return pj((j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join(''));
 }
-const aiErr=e=>/model name format|not found|is not supported/i.test(e.message)?`Nome del modello non valido: vai in ${GOAI} e tocca Ripristina accanto a Modello. <span class="tag">(${esc(e.message)})</span>`:/api key not valid|API_KEY_INVALID|PERMISSION_DENIED|API_KEY|incorrect api key|invalid x-api-key|authentication_error|invalid_api_key/i.test(e.message)?`La chiave non è valida: creane una nuova su ${AIS()} e incollala in ${GOAI}.`:e.message==='badjson'?`La risposta dell'IA era incompleta o non valida, anche dopo un secondo tentativo. Riprova; se succede ancora, in ${GOAI} scegli un modello più preciso${PV().big?' come <span class="num">'+esc(PV().big)+'</span>':''}.`:e.message==='nobase'?`Inserisci l'indirizzo API del servizio in ${GOAI}.`:e.message==='nokey'?`Per usare l'IA serve la chiave: inseriscila in ${GOAI}. Se non ce l'hai, creala su ${AIS()}.`:/credit balance|insufficient_quota|billing/i.test(e.message)?`Il credito del tuo account ${PV().n} è esaurito o assente: ricaricalo su ${AIS()}, sezione Billing.`:/quota|RESOURCE_EXHAUSTED|429|rate.limit/i.test(e.message)?`Hai raggiunto il limite di richieste della tua chiave: riprova tra poco o controlla l'utilizzo su ${AIS()}.`:e instanceof TypeError?'Connessione all\'IA non riuscita: controlla la connessione a internet e riprova.':esc(e.message);
+const aiErr=e=>/model name format|not found|is not supported/i.test(e.message)?`Nome del modello non valido: vai in ${GOAI} e tocca Ripristina accanto a Modello. <span class="tag">(${esc(e.message)})</span>`:/api key not valid|API_KEY_INVALID|PERMISSION_DENIED|API_KEY|incorrect api key|invalid x-api-key|authentication_error|invalid_api_key/i.test(e.message)?`La chiave non è valida: creane una nuova su ${AIS()} e incollala in ${GOAI}.`:busy(e)?`I server di ${PV().n} sono momentaneamente sovraccarichi: succede nei momenti di punta e di solito dura pochi minuti. Ho già riprovato più volte, anche con un altro modello. Riprova tra qualche minuto, oppure in ${GOAI} scegli un altro servizio.`:e.message==='badjson'?`La risposta dell'IA era incompleta o non valida, anche dopo un secondo tentativo. Riprova; se succede ancora, in ${GOAI} scegli un modello più preciso${PV().big?' come <span class="num">'+esc(PV().big)+'</span>':''}.`:e.message==='nobase'?`Inserisci l'indirizzo API del servizio in ${GOAI}.`:e.message==='nokey'?`Per usare l'IA serve la chiave: inseriscila in ${GOAI}. Se non ce l'hai, creala su ${AIS()}.`:/credit balance|insufficient_quota|billing/i.test(e.message)?`Il credito del tuo account ${PV().n} è esaurito o assente: ricaricalo su ${AIS()}, sezione Billing.`:/quota|RESOURCE_EXHAUSTED|429|rate.limit/i.test(e.message)?`Hai raggiunto il limite di richieste della tua chiave: riprova tra poco o controlla l'utilizzo su ${AIS()}.`:e instanceof TypeError?'Connessione all\'IA non riuscita: controlla la connessione a internet e riprova.':esc(e.message);
 const AIS=()=>`<a href="${esc(PV().url)}" target="_blank" rel="noopener" class="xl">${esc(PV().site)} ↗</a>`,GOAI='<a href="#profilo-ai" class="xl">Assistente IA</a>';
 const needKey=()=>K()?'':`<p class="note" style="color:var(--ink);margin:10px 0 0">Per questa funzione serve la chiave dell'IA: inseriscila in ${GOAI}. Se non ce l'hai, creala su ${AIS()}.</p>`;
-const wait=t=>`<p class="tag row" style="gap:8px;margin-top:12px"><span class="spin"></span>${t}</p>`;
+const wait=t=>`<p class="tag row" style="gap:8px;margin-top:12px"><span class="spin"></span><span class="wmsg">${t}</span></p>`;
 async function aiSwap(){
  const s=ui.swap,it=ctxItems(s.ctx,s.m)[s.i],o=$('aiOut');o.innerHTML=wait('Cerco alternative…');
  const others=ctxItems(s.ctx,s.m).filter((_,j)=>j!==s.i).map(x=>pname(x.p)+' '+fmt(x.q,unit(x.p))).join(', ');
